@@ -1,0 +1,76 @@
+/* Admin giriş sayfası. Renkler style.css'teki değişkenlerden gelir. */
+
+/* Tüm ekranı kapla; logo ve kutuyu alt alta, tam ortada diz */
+.admin-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+}
+
+/* Logo */
+.admin-logo {
+    display: block;
+    height: 90px;
+}
+
+/* Dikey dikdörtgen: krem zemin */
+.login-box {
+    width: 340px;
+    min-height: 460px;
+    padding: 40px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: var(--color-cream);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.login-box label {
+    margin-bottom: 6px;
+    color: var(--color-bg);
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.login-box input {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border: 1px solid rgba(9, 67, 64, 0.35);
+    border-radius: 8px;
+    background-color: #fffaf1;
+    color: var(--color-bg);
+    font-size: 15px;
+}
+
+.login-box input:focus {
+    outline: none;
+    border-color: var(--color-bg);
+    box-shadow: 0 0 0 3px rgba(9, 67, 64, 0.15);
+}
+
+/* Giriş Yap butonu: koyu yeşil zemin, krem yazı */
+.login-box button {
+    margin-top: 8px;
+    padding: 13px;
+    border: none;
+    border-radius: 999px;
+    background-color: var(--color-bg);
+    color: var(--color-cream);
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.login-box button:hover {
+    background-color: #0c5a56;
+}
+
+.login-box button:active {
+    transform: scale(0.98);
+}
