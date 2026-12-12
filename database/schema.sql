@@ -82,6 +82,16 @@ CREATE TABLE IF NOT EXISTS opening_hours (
     close_time  TEXT    NOT NULL
 ) STRICT;
 
+-- 8. admin: admin paneli kullanıcıları (diğer tablolardan bağımsız)
+-- Şifre asla düz metin saklanmaz; yalnızca hash'i tutulur.
+CREATE TABLE IF NOT EXISTS admin (
+    id             INTEGER PRIMARY KEY,
+    email          TEXT    NOT NULL UNIQUE,
+    password_hash  TEXT    NOT NULL,
+    created_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+03:00', 'now', '+3 hours')),
+    updated_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+03:00', 'now', '+3 hours'))
+) STRICT;
+
 -- İndeksler
 CREATE INDEX IF NOT EXISTS idx_product_category_id   ON product(category_id);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at     ON orders(created_at);
