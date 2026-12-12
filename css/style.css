@@ -1,0 +1,63 @@
+/* Renkler: tek yerden değiştirilebilsin diye değişken olarak tanımlı */
+:root {
+    --color-bg: #094340;      /* sayfanın genel rengi (logonun arka planıyla aynı) */
+    --color-cream: #FDE5BF;   /* buton yazıları ve çerçeveleri */
+}
+
+/* Genel */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: var(--color-bg);
+}
+
+/* Üst kısım: logo solda, butonlar sağda */
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 32px;
+    border-bottom: 1px solid rgba(253, 229, 191, 0.15);
+}
+
+/* Logo */
+.logo img {
+    display: block;
+    height: 64px;
+}
+
+/* Sağdaki butonlar */
+.nav {
+    display: flex;
+    gap: 12px;
+}
+
+.nav-button {
+    padding: 10px 22px;
+    border: 1px solid rgba(253, 229, 191, 0.45);
+    border-radius: 999px;     /* hap şeklinde yuvarlak kenarlar */
+    color: var(--color-cream);
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.nav-button:hover {
+    border-color: var(--color-cream);
+    background-color: rgba(253, 229, 191, 0.1);
+}
+
+/* Sipariş Ver butonu öne çıksın: daha belirgin çerçeve */
+.nav-button--order {
+    border: 2px solid var(--color-cream);
+    font-weight: bold;
+}
+
+.nav-button--order:hover {
+    background-color: rgba(253, 229, 191, 0.18);
+}
