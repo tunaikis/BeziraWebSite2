@@ -54,6 +54,14 @@ r = client.post("/api/admin/login", json={"email": "yok@example.com", "password"
 check("Olmayan e-posta -> 401", r.status_code == 401)
 r = client.post("/api/admin/login", json={"email": "", "password": ""})
 check("Boş alanlar -> 400", r.status_code == 400)
+
+# CSRF: başka bir sitenin HTML formu JSON gönderemez; doğru şifreyle bile form isteği reddedilmeli
+creds = {"email": "admin@example.com", "password": "dogru-sifre-123"}
+r = client.post("/api/admin/login", data=creds)
+check("Form verisiyle giriş (doğru şifreyle bile) -> 400", r.status_code == 400)
+r = client.post("/api/admin/login", data=f'{{"email":"{creds["email"]}","password":"{creds["password"]}"}}',
+                content_type="text/plain")
+check("text/plain olarak gönderilen JSON ile giriş -> 400", r.status_code == 400)
 r = client.get("/admin/dashboard")
 check("Hatalı girişlerden sonra dashboard hâlâ kapalı", r.status_code == 302)
 
@@ -64,11 +72,20 @@ cookie = r.headers.get("Set-Cookie", "")
 check("Oturum çerezi HttpOnly ve SameSite=Lax", "HttpOnly" in cookie and "SameSite=Lax" in cookie)
 r = client.get("/admin/dashboard")
 check("Girişten sonra dashboard açılır", r.status_code == 200 and b"Admin Paneli" in r.data)
+check("Dashboard'da çıkış butonu var", b'id="logout-button"' in r.data)
+check("Dashboard iframe'e gömülemez (X-Frame-Options: DENY)", r.headers.get("X-Frame-Options") == "DENY")
+check("Dashboard iframe'e gömülemez (frame-ancestors 'none')",
+      "frame-ancestors 'none'" in r.headers.get("Content-Security-Policy", ""))
+check("Tarayıcı dosya türü tahmin etmez (nosniff)", r.headers.get("X-Content-Type-Options") == "nosniff")
+r_login_page = app.test_client().get("/admin/")
+check("Giriş sayfası da iframe'e gömülemez", r_login_page.headers.get("X-Frame-Options") == "DENY")
 r = client.get("/admin/")
 check("Girişliyken giriş sayfası dashboard'a yönlendirir", r.status_code == 302)
 
 # 5. Çıkış
-client.post("/api/admin/logout")
+r = client.post("/api/admin/logout")
+check("Çıkış -> 200 ve giriş sayfasına yönlendirme", r.status_code == 200 and r.json["redirect"] == "/admin/")
+check("Çıkışta oturum çerezi tarayıcıdan silinir", "session=;" in r.headers.get("Set-Cookie", ""))
 r = client.get("/admin/dashboard")
 check("Çıkıştan sonra dashboard kapalı", r.status_code == 302)
 
@@ -80,7 +97,7 @@ check("/admin/../app.py erişilemez", client.get("/admin/../app.py").status_code
 check("Girişsiz /admin/dashboard.html erişilemez", client.get("/admin/dashboard.html").status_code == 404)
 
 # Giriş sayfasının ihtiyaç duyduğu dosyalar girişsiz de yüklenebilmeli
-for path in ["/admin/admin.css", "/admin/admin-login.js", "/css/style.css", "/images/logo.png"]:
+for path in ["/admin/admin.css", "/admin/admin-login.js", "/admin/dashboard.css", "/admin/dashboard.js", "/css/style.css", "/images/logo.png"]:
     check(f"{path} yüklenir", client.get(path).status_code == 200)
 
 # 7. Brute-force kilidi

@@ -27,7 +27,7 @@ MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_SECONDS = 15 * 60
 
 # admin klasöründen giriş yapmadan sunulabilecek dosyalar (izin listesi)
-PUBLIC_ADMIN_FILES = {"admin.css", "admin-login.js"}
+PUBLIC_ADMIN_FILES = {"admin.css", "admin-login.js", "dashboard.css", "dashboard.js"}
 
 
 def _load_secret_key():
@@ -57,6 +57,16 @@ def create_app(db_path=DB_PATH, secret_key=None):
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
     )
     failed_attempts = {}  # ip -> (deneme sayısı, ilk hatalı deneme zamanı)
+
+    @app.after_request
+    def security_headers(response):
+        # Sayfalar başka sitelerin içine (iframe) gömülemesin: clickjacking koruması.
+        # X-Frame-Options eski tarayıcılar, frame-ancestors yenileri için.
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+        # Tarayıcı dosya türünü tahmin etmesin (ör. bir dosyayı script sanıp çalıştırmasın)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     def login_required(view):
         @wraps(view)

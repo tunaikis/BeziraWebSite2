@@ -4,9 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bezira - Admin Paneli</title>
-    <!-- style.css body'yi koyu yeşil (--color-bg) yapar; içerik sonra eklenecek -->
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/admin/dashboard.css">
 </head>
 <body>
+
+    <!-- Sol menü: logo ve panel sayfaları arasında gezinme -->
+    <aside class="sidebar">
+        <img src="/images/logo.png" alt="Bezira" class="sidebar-logo">
+
+        <nav>
+            <ul class="sidebar-menu">
+                <li><a href="#siparisler">Siparişler</a></li>
+                <li><a href="#kategoriler">Kategoriler</a></li>
+                <li><a href="#urunler">Ürünler</a></li>
+                <li><a href="#bolgeler">Bölgeler</a></li>
+                <li><a href="#calisma-saatleri">Çalışma Saatleri</a></li>
+                <li><a href="#isletme-hakkinda">İşletme Hakkında</a></li>
+            </ul>
+        </nav>
+
+        <!-- Menünün en altında, silik -->
+        <button type="button" id="logout-button" class="logout-button">Çıkış Yap</button>
+    </aside>
+
+    <script src="/admin/dashboard.js" defer></script>
 </body>
 </html>
