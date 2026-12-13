@@ -35,7 +35,7 @@
         <section id="kategoriler" class="panel-section">
             <div class="section-header">
                 <h1 class="section-title">Kategoriler</h1>
-                <button type="button" class="add-button">+ Ekle</button>
+                <button type="button" class="add-button" id="category-add-button">+ Ekle</button>
             </div>
 
             <!-- Kategori tablosu: şimdilik yalnızca sabit başlık satırı var -->
@@ -55,6 +55,45 @@
         </section>
 
     </main>
+
+    <!-- Kategori ekleme formu: "+ Ekle"ye basınca ekranın üstünde açılır -->
+    <dialog id="category-dialog" class="modal" aria-labelledby="category-dialog-title">
+        <form id="category-form" class="modal-form">
+            <div class="modal-header">
+                <h2 id="category-dialog-title" class="modal-title">Kategori Ekle</h2>
+                <button type="button" class="modal-close" id="category-close" aria-label="Kapat">&times;</button>
+            </div>
+
+            <label for="category-name-tr">Kategori Adı TR</label>
+            <input type="text" id="category-name-tr" name="name_tr" maxlength="100" required>
+
+            <label for="category-name-en">Kategori Adı ENG</label>
+            <input type="text" id="category-name-en" name="name_en" maxlength="100" required>
+
+            <!-- Aktiflik: sağda yeşil (aktif), solda kırmızı (pasif) -->
+            <div class="toggle-row">
+                <span id="category-active-label">Aktiflik</span>
+                <label class="toggle">
+                    <input type="checkbox" id="category-active" name="is_active"
+                           aria-labelledby="category-active-label" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+
+            <div class="modal-footer">
+                <button type="submit" class="add-button">Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Çarpıya basınca çıkan uyarı -->
+    <dialog id="discard-dialog" class="modal modal-small" aria-labelledby="discard-text">
+        <p id="discard-text" class="discard-text">Yaptığınız değişiklikler silinecek.</p>
+        <div class="discard-buttons">
+            <button type="button" class="add-button" id="discard-yes">Evet</button>
+            <button type="button" class="secondary-button" id="discard-no">Hayır</button>
+        </div>
+    </dialog>
 
     <script src="/admin/dashboard.js" defer></script>
 </body>
