@@ -63,3 +63,68 @@
     min-height: 100vh;
     background-color: #fafbfc;   /* saf beyaz değil, hafif mavimsi kırık beyaz */
 }
+
+/* Bölümler varsayılan olarak gizli; menüde tıklanan bölüm (adresteki #id) görünür */
+.panel-section {
+    display: none;
+    padding: 28px 40px;
+}
+
+.panel-section:target {
+    display: block;
+}
+
+/* Başlık solda, "+ Ekle" aynı hizada en sağda */
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.section-title {
+    margin: 0;
+    color: var(--color-bg);
+    font-size: 26px;
+}
+
+.add-button {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 999px;
+    background-color: var(--color-bg);
+    color: var(--color-cream);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.add-button:hover {
+    background-color: #0c5a56;
+}
+
+/* Tablo: başlığın altında, açık gri başlık satırı, sütunlar arasında dikey çizgi */
+.data-table {
+    width: 100%;
+    margin-top: 24px;
+    border: 1px solid #dcdfde;
+    border-radius: 10px;
+    border-collapse: separate;   /* köşelerin yuvarlak olabilmesi için */
+    border-spacing: 0;
+    overflow: hidden;
+    background-color: #ffffff;
+}
+
+.data-table th {
+    padding: 8px 16px;
+    background-color: #f4f6f8;
+    color: #5f6368;
+    font-size: 14px;
+    font-weight: normal;
+    text-align: left;
+}
+
+/* Sütunları ayıran çizgi (ilk sütunun soluna konmaz) */
+.data-table th + th {
+    border-left: 1px solid #dcdfde;
+}

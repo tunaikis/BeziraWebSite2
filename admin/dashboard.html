@@ -29,7 +29,32 @@
     </aside>
 
     <!-- Sağdaki beyaz alan: menüdeki bölümlerin içeriği buraya gelecek -->
-    <main class="content"></main>
+    <main class="content">
+
+        <!-- Kategoriler: menüde "Kategoriler"e basılınca (#kategoriler) görünür -->
+        <section id="kategoriler" class="panel-section">
+            <div class="section-header">
+                <h1 class="section-title">Kategoriler</h1>
+                <button type="button" class="add-button">+ Ekle</button>
+            </div>
+
+            <!-- Kategori tablosu: şimdilik yalnızca sabit başlık satırı var -->
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Kategori Adı TR</th>
+                        <th>Kategori Adı ENG</th>
+                        <th>Toplam Ürün Sayısı</th>
+                        <th>Sırası</th>
+                        <th>Aktiflik</th>
+                    </tr>
+                </thead>
+                <!-- Kategoriler ileride buraya satır olarak eklenecek -->
+                <tbody></tbody>
+            </table>
+        </section>
+
+    </main>
 
     <script src="/admin/dashboard.js" defer></script>
 </body>
