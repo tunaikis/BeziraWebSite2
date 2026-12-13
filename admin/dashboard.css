@@ -1,13 +1,18 @@
 /* Admin paneli. Renkler style.css'teki değişkenlerden gelir. */
 
+/* Menü genişliği tek yerden: hem menü hem sağdaki içerik alanı bunu kullanır */
+:root {
+    --sidebar-width: 180px;
+}
+
 /* Sol menü: ekranın solunda, tam yükseklikte */
 .sidebar {
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
-    width: 230px;
-    padding: 28px 16px;
+    width: var(--sidebar-width);
+    padding: 20px 8px;
     background-color: var(--color-bg);
     border-right: 1px solid rgba(253, 229, 191, 0.15);
     text-align: center;
@@ -17,8 +22,8 @@
 
 .sidebar-logo {
     display: block;
-    height: 72px;
-    margin: 0 auto 36px;
+    height: 60px;
+    margin: 0 auto 24px;
 }
 
 .sidebar-menu {
@@ -29,7 +34,7 @@
 
 .sidebar-menu a {
     display: block;
-    padding: 12px 8px;
+    padding: 10px 4px;
     color: var(--color-cream);
     font-size: 15px;
     text-decoration: none;
@@ -38,7 +43,7 @@
 /* Çıkış Yap: menünün en altında, silik krem yazı */
 .logout-button {
     margin-top: auto;
-    padding: 12px 8px;
+    padding: 10px 4px;
     border: none;
     background: none;
     color: var(--color-cream);
@@ -50,4 +55,11 @@
 
 .logout-button:hover {
     opacity: 0.85;
+}
+
+/* Sağdaki içerik alanı: menüden seçilen bölümler burada gösterilecek */
+.content {
+    margin-left: var(--sidebar-width);
+    min-height: 100vh;
+    background-color: #fafbfc;   /* saf beyaz değil, hafif mavimsi kırık beyaz */
 }
