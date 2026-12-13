@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bezira - Admin Girişi</title>
     <link rel="stylesheet" href="../css/style.css">
-    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body class="admin-page">
 
@@ -20,8 +20,13 @@
         <label for="password">Şifre</label>
         <input type="password" id="password" name="password" autocomplete="current-password">
 
+        <!-- Hatalı girişte mesaj buraya yazılır -->
+        <p id="login-error" class="login-error" role="alert"></p>
+
         <button type="submit">Giriş Yap</button>
     </form>
+
+    <script src="/admin/admin-login.js" defer></script>
 
 </body>
 </html>

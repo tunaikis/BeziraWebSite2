@@ -74,3 +74,20 @@
 .login-box button:active {
     transform: scale(0.98);
 }
+
+.login-box button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* Hatalı giriş mesajı (boşken yer kaplamaz) */
+.login-error {
+    margin: 0 0 12px;
+    color: #a12a1f;
+    font-size: 14px;
+    text-align: center;
+}
+
+.login-error:empty {
+    display: none;
+}

@@ -1,13 +1,17 @@
 """Şemayı :memory: veritabanında doğrular (bezira.db'ye dokunmaz).
 
-Çalıştırma (proje kökünden):  python database/test_schema.py
+Çalıştırma (proje kökünden):  python database/tests/test_schema.py
 """
 import sqlite3
+import sys
 from pathlib import Path
 
-from db import get_connection
+DATABASE_DIR = Path(__file__).resolve().parent.parent  # database/
+sys.path.insert(0, str(DATABASE_DIR))
 
-SCHEMA = (Path(__file__).resolve().parent / "schema.sql").read_text(encoding="utf-8")
+from db import get_connection  # noqa: E402
+
+SCHEMA = (DATABASE_DIR / "schema.sql").read_text(encoding="utf-8")
 results = []
 
 
