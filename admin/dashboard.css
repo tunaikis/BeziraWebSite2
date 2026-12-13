@@ -99,34 +99,287 @@
     cursor: pointer;
 }
 
-.add-button:hover {
+.add-button:hover:not(:disabled) {
     background-color: #0c5a56;
 }
 
-/* Tablo: başlığın altında, açık gri başlık satırı, sütunlar arasında dikey çizgi */
+/* Başlığın sağındaki butonlar: "+ Ekle" ve sağında "Kaydet" */
+.header-buttons {
+    display: flex;
+    gap: 12px;
+}
+
+/* Sıra değişmediyse Kaydet soluk ve tıklanamaz */
+#category-order-save:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Tablo: başlık satırı ve kategori satırları aynı sütun genişliklerini kullanır,
+   böylece satırdaki veriler başlıkların tam altına hizalanır. */
 .data-table {
-    width: 100%;
+    --table-columns: 2.4fr 2fr 1.4fr 0.8fr 1fr 52px;   /* son sütun: "..." butonu */
     margin-top: 24px;
+}
+
+/* Başlık satırı: açık gri zemin, sütunlar arasında dikey çizgi */
+.table-header {
+    display: grid;
+    grid-template-columns: var(--table-columns);
     border: 1px solid #dcdfde;
     border-radius: 10px;
-    border-collapse: separate;   /* köşelerin yuvarlak olabilmesi için */
-    border-spacing: 0;
     overflow: hidden;
-    background-color: #ffffff;
+    background-color: #f4f6f8;
 }
 
-.data-table th {
+.table-header > span {
     padding: 8px 16px;
-    background-color: #f4f6f8;
     color: #5f6368;
     font-size: 14px;
-    font-weight: normal;
-    text-align: left;
 }
 
-/* Sütunları ayıran çizgi (ilk sütunun soluna konmaz) */
-.data-table th + th {
+/* Sütunları ayıran çizgi (ilk sütunun soluna ve "..." sütununa konmaz) */
+.table-header > span + span:not(.header-spacer) {
     border-left: 1px solid #dcdfde;
+}
+
+/* Kategori satırları */
+.table-rows {
+    position: relative;   /* bırakma çizgisi buna göre konumlanır */
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+/* Her kategori: köşeleri yuvarlak beyaz dikdörtgen */
+.table-row {
+    display: grid;
+    grid-template-columns: var(--table-columns);
+    align-items: center;
+    border: 1px solid #dcdfde;
+    border-radius: 10px;
+    background-color: #ffffff;
+    color: var(--color-bg);
+    font-size: 15px;
+}
+
+.table-row > span {
+    padding: 12px 16px;
+    overflow-wrap: anywhere;   /* uzun isimler taşmasın */
+}
+
+/* İlk hücre: ok + tutamaç + Türkçe ad yan yana */
+.table-row .cell-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 8px;
+}
+
+.table-row .cell-name .name-tr {
+    margin-left: 4px;
+}
+
+/* Aşağı ok butonu (ileride ürünleri açacak) */
+.expand-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+}
+
+.expand-button:hover,
+.expand-button:focus-visible {
+    background-color: #f4f6f8;
+    outline: none;
+}
+
+/* Ok: iki kenarı çizili, 45° döndürülmüş kare -> aşağı bakan "v" */
+.chevron-down {
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-right: 2px solid #5f6368;
+    border-bottom: 2px solid #5f6368;
+    transform: rotate(45deg);
+}
+
+.expand-button:hover .chevron-down,
+.expand-button:focus-visible .chevron-down {
+    border-color: var(--color-bg);
+}
+
+/* Son hücre: "..." butonu ve açılır menüsü */
+.table-row .cell-actions {
+    position: relative;   /* menü buna göre konumlanır */
+    display: flex;
+    justify-content: center;
+    padding: 6px;
+}
+
+.more-button {
+    width: 32px;
+    height: 32px;
+    padding: 0 0 6px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: #5f6368;
+    font-size: 22px;
+    font-weight: bold;
+    line-height: 1;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+.more-button:hover,
+.more-button:focus-visible,
+.more-button[aria-expanded="true"] {
+    background-color: #f4f6f8;
+    color: var(--color-bg);
+    outline: none;
+}
+
+/* Düzenle / Sil menüsü: "..."nin altında, sağa hizalı */
+.row-menu {
+    position: absolute;
+    top: calc(100% - 4px);
+    right: 6px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    min-width: 130px;
+    padding: 6px;
+    border: 1px solid #dcdfde;
+    border-radius: 10px;
+    background-color: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.row-menu[hidden] {
+    display: none;
+}
+
+.row-menu button {
+    padding: 9px 12px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--color-bg);
+    font-family: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.row-menu button:hover,
+.row-menu button:focus-visible {
+    background-color: #f4f6f8;
+    outline: none;
+}
+
+.row-menu .menu-delete {
+    color: #d93025;
+}
+
+/* Sürükleme tutamacı: 2x2 dizilmiş 4 küçük kare = bir büyük kare */
+.drag-handle {
+    display: grid;
+    grid-template-columns: 7px 7px;
+    gap: 3px;
+    flex-shrink: 0;
+    padding: 5px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    cursor: grab;
+    touch-action: none;   /* dokunmatik ekranda sürüklerken sayfa kaymasın */
+}
+
+.drag-handle span {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background-color: #9aa0a6;
+}
+
+.drag-handle:hover,
+.drag-handle:focus-visible {
+    background-color: #f4f6f8;
+    outline: none;
+}
+
+.drag-handle:hover span,
+.drag-handle:focus-visible span {
+    background-color: var(--color-bg);
+}
+
+/* Sürüklenen satır: imleci takip eder, havada duruyormuş gibi görünür */
+.table-row.dragging {
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    opacity: 0.95;
+}
+
+.table-row.dragging .drag-handle {
+    cursor: grabbing;
+}
+
+body.is-dragging {
+    cursor: grabbing;
+    user-select: none;   /* sürüklerken yazılar seçilmesin */
+}
+
+/* Bırakma yeri: satırın üst kenarına hizalanan koyu yeşil çizgi */
+.drop-indicator {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 3px;
+    background-color: var(--color-bg);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Aktiflik: yeşil "Aktif" / kırmızı "Pasif" */
+.status-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.status-badge.active {
+    background-color: rgba(30, 142, 62, 0.12);
+    color: #1e8e3e;
+}
+
+.status-badge.passive {
+    background-color: rgba(217, 48, 37, 0.12);
+    color: #d93025;
+}
+
+/* "Henüz kategori eklenmedi" ve yükleme hataları */
+.table-message {
+    margin: 16px 0 0;
+    color: #5f6368;
+    font-size: 14px;
+    text-align: center;
+}
+
+.table-message.error {
+    color: #d93025;
 }
 
 /* ---------- Açılır pencereler (form ve uyarı) ---------- */
@@ -260,6 +513,22 @@
 
 .toggle input:focus-visible + .toggle-slider {
     box-shadow: 0 0 0 3px rgba(9, 67, 64, 0.3);
+}
+
+/* Kayıt hatası (boşken yer kaplamaz) */
+.form-error {
+    margin: 16px 0 0;
+    color: #d93025;
+    font-size: 14px;
+}
+
+.form-error:empty {
+    display: none;
+}
+
+.add-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 /* Kaydet sağ altta */

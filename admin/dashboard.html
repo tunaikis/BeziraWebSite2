@@ -35,23 +35,34 @@
         <section id="kategoriler" class="panel-section">
             <div class="section-header">
                 <h1 class="section-title">Kategoriler</h1>
-                <button type="button" class="add-button" id="category-add-button">+ Ekle</button>
+                <div class="header-buttons">
+                    <button type="button" class="add-button" id="category-add-button">+ Ekle</button>
+                    <!-- Bekleyen sıra, düzenleme ve silme değişikliklerini birlikte kaydeder;
+                         değişiklik yokken kullanılamaz -->
+
+                    <button type="button" class="add-button" id="category-order-save" disabled>Kaydet</button>
+                </div>
             </div>
 
-            <!-- Kategori tablosu: şimdilik yalnızca sabit başlık satırı var -->
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Kategori Adı TR</th>
-                        <th>Kategori Adı ENG</th>
-                        <th>Toplam Ürün Sayısı</th>
-                        <th>Sırası</th>
-                        <th>Aktiflik</th>
-                    </tr>
-                </thead>
-                <!-- Kategoriler ileride buraya satır olarak eklenecek -->
-                <tbody></tbody>
-            </table>
+            <!-- Kategori tablosu: sabit başlık + altında her kategori için yuvarlak köşeli bir satır -->
+            <div class="data-table" role="table" aria-label="Kategoriler">
+                <div class="table-header" role="row">
+                    <span role="columnheader">Kategori Adı TR</span>
+                    <span role="columnheader">Kategori Adı ENG</span>
+                    <span role="columnheader">Toplam Ürün Sayısı</span>
+                    <span role="columnheader">Sırası</span>
+                    <span role="columnheader">Aktiflik</span>
+                    <!-- Satırlardaki "..." butonunun sütunu: başlıkta boş -->
+                    <span class="header-spacer" aria-hidden="true"></span>
+                </div>
+
+                <!-- Satırlar JavaScript ile veritabanından doldurulur -->
+                <div id="category-rows" class="table-rows" role="rowgroup">
+                    <!-- Sürüklerken satırın nereye bırakılacağını gösteren çizgi -->
+                    <div id="drop-indicator" class="drop-indicator" hidden></div>
+                </div>
+                <p id="category-empty" class="table-message" hidden>Henüz kategori eklenmedi.</p>
+            </div>
         </section>
 
     </main>
@@ -80,20 +91,55 @@
                 </label>
             </div>
 
+            <!-- Kayıt sırasında hata olursa mesaj buraya yazılır -->
+            <p id="category-form-error" class="form-error" role="alert"></p>
+
             <div class="modal-footer">
-                <button type="submit" class="add-button">Kaydet</button>
+                <button type="submit" class="add-button" id="category-save">Kaydet</button>
             </div>
         </form>
     </dialog>
 
-    <!-- Çarpıya basınca çıkan uyarı -->
-    <dialog id="discard-dialog" class="modal modal-small" aria-labelledby="discard-text">
-        <p id="discard-text" class="discard-text">Yaptığınız değişiklikler silinecek.</p>
+    <!-- Evet/Hayır uyarısı: formun çarpısında ve kaydedilmemiş sırayla çıkarken kullanılır.
+         Mesaj JavaScript ile yazılır. -->
+    <dialog id="confirm-dialog" class="modal modal-small" aria-labelledby="confirm-text">
+        <p id="confirm-text" class="discard-text"></p>
         <div class="discard-buttons">
-            <button type="button" class="add-button" id="discard-yes">Evet</button>
-            <button type="button" class="secondary-button" id="discard-no">Hayır</button>
+            <button type="button" class="add-button" id="confirm-yes">Evet</button>
+            <button type="button" class="secondary-button" id="confirm-no">Hayır</button>
         </div>
     </dialog>
+
+    <!-- Her kategori satırı bu şablondan kopyalanır -->
+    <template id="category-row-template">
+        <div class="table-row" role="row">
+            <span role="cell" class="cell-name">
+                <!-- Aşağı ok: ileride kategoriye ait ürünleri gösterecek (şimdilik işlevsiz) -->
+                <button type="button" class="expand-button" aria-label="Kategorinin ürünlerini göster">
+                    <span class="chevron-down"></span>
+                </button>
+                <!-- Sürükleme tutamacı: 4 küçük kare, birlikte büyük bir kare -->
+                <button type="button" class="drag-handle"
+                        aria-label="Sırayı değiştirmek için basılı tutup sürükleyin ya da ok tuşlarını kullanın">
+                    <span></span><span></span><span></span><span></span>
+                </button>
+                <span class="name-tr"></span>
+            </span>
+            <span role="cell" class="name-en"></span>
+            <span role="cell" class="product-count"></span>
+            <span role="cell" class="sort-order"></span>
+            <span role="cell"><span class="status-badge"></span></span>
+            <!-- "..." : Düzenle / Sil menüsü -->
+            <span role="cell" class="cell-actions">
+                <button type="button" class="more-button" aria-label="Diğer işlemler"
+                        aria-haspopup="menu" aria-expanded="false">&middot;&middot;&middot;</button>
+                <span class="row-menu" role="menu" hidden>
+                    <button type="button" role="menuitem" class="menu-edit">Düzenle</button>
+                    <button type="button" role="menuitem" class="menu-delete">Sil</button>
+                </span>
+            </span>
+        </div>
+    </template>
 
     <script src="/admin/dashboard.js" defer></script>
 </body>
