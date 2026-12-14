@@ -2,7 +2,7 @@
 
 /* Menü genişliği tek yerden: hem menü hem sağdaki içerik alanı bunu kullanır */
 :root {
-    --sidebar-width: 180px;
+    --sidebar-width: 150px;
 }
 
 /* Sol menü: ekranın solunda, tam yükseklikte */
@@ -22,7 +22,9 @@
 
 .sidebar-logo {
     display: block;
-    height: 60px;
+    max-width: 100%;   /* dar menüye sığsın, oranı bozulmadan küçülür */
+    max-height: 56px;
+    height: auto;
     margin: 0 auto 24px;
 }
 
@@ -67,7 +69,7 @@
 /* Bölümler varsayılan olarak gizli; menüde tıklanan bölüm (adresteki #id) görünür */
 .panel-section {
     display: none;
-    padding: 28px 40px;
+    padding: 28px 24px;
 }
 
 .panel-section:target {
