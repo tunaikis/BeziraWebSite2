@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent  # proje kökü
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "database"))
 
+from PIL import Image  # noqa: E402
+
 from app import MAX_PHOTO_BYTES, create_app  # noqa: E402
 from db import get_connection  # noqa: E402
 from passwords import hash_password  # noqa: E402
@@ -51,9 +53,17 @@ app = create_app(db_path=db_path, secret_key="test-key", product_images_dir=imag
 client = app.test_client()
 URL = "/api/admin/products"
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100
-JPG = b"\xff\xd8\xff\xe0" + b"\x00" * 100
-WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 100
+def make_image(fmt, size=(20, 10), exif=None):
+    """Pillow ile gerçek, küçük bir fotoğraf üretir."""
+    out = io.BytesIO()
+    options = {"exif": exif} if exif is not None else {}
+    Image.new("RGB", size, (200, 30, 30)).save(out, format=fmt, **options)
+    return out.getvalue()
+
+
+PNG = make_image("PNG")
+JPG = make_image("JPEG")
+WEBP = make_image("WEBP")
 
 
 def form(**overrides):
@@ -101,7 +111,8 @@ for ext, content in (("png", PNG), ("jpg", JPG), ("webp", WEBP)):
     saved = images_dir / path.rsplit("/", 1)[-1] if path else None
     check(f"{ext.upper()} fotoğraf kaydedilir ve yolu veritabanına yazılır",
           r.status_code == 201 and path.startswith("/images/products/") and path.endswith(f".{ext}")
-          and saved.exists() and saved.read_bytes() == content, r.json)
+          and saved.exists() and Image.open(saved).format == {"png": "PNG", "jpg": "JPEG", "webp": "WEBP"}[ext],
+          r.json)
 
 # Kullanıcının dosya adı kullanılmaz, uzantı içerikten belirlenir
 r = post(form(photo=(io.BytesIO(PNG), "../../app.py")))

@@ -11,12 +11,17 @@ import secrets
 import sqlite3
 import sys
 import time
+import warnings
 from datetime import timedelta
 from functools import wraps
+from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from flask import (Flask, abort, jsonify, make_response, redirect, render_template, request,
                    send_from_directory, session)
+
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "database"))
@@ -36,6 +41,11 @@ MAX_PRODUCT_DESCRIPTION_LENGTH = 500
 MAX_PRODUCT_PRICE = 1_000_000          # TL, tam sayı; yazım hatalarına karşı üst sınır
 MAX_PHOTO_BYTES = 5 * 1024 * 1024      # 5 MB
 PRODUCT_IMAGES_DIR = ROOT / "images" / "products"   # yüklenen ürün fotoğrafları
+MAX_PHOTO_PIXELS = 40_000_000          # ~40 megapiksel; daha büyüğü "sıkıştırma bombası" sayılır
+
+# Veritabanındaki id'ler en fazla bu kadar olabilir (SQLite INTEGER sınırı).
+# Daha büyük sayılar sunucu hatasına yol açmasın diye baştan reddedilir.
+MAX_DB_ID = 2**63 - 1
 
 # admin klasöründen giriş yapmadan sunulabilecek dosyalar (izin listesi)
 PUBLIC_ADMIN_FILES = {
@@ -75,6 +85,56 @@ def detect_image_type(data):
     return None
 
 
+def parse_id(text):
+    """Formdan gelen id metnini sayıya çevirir. Geçersizse ya da sınır dışıysa None."""
+    if not text.isascii() or not text.isdecimal() or len(text) > 19:
+        return None
+    value = int(text)
+    return value if 1 <= value <= MAX_DB_ID else None
+
+
+# Pillow bu sınırın üstündeki çözünürlükte uyarı verir (clean_photo bunu hata sayar)
+Image.MAX_IMAGE_PIXELS = MAX_PHOTO_PIXELS
+
+# Fotoğraf türü -> Pillow'un kayıt biçimi
+PHOTO_FORMATS = {"jpg": "JPEG", "png": "PNG", "webp": "WEBP"}
+
+
+def clean_photo(data, ext):
+    """Fotoğrafı açıp yeniden oluşturur: içindeki EXIF (GPS konumu, tarih, telefon modeli),
+    yorumlar ve fotoğrafın içine gizlenmiş başka veriler atılır; yalnızca görüntü kalır.
+
+    Telefonun "yan çekildi" bilgisi (EXIF yönü) silinmeden önce görüntüye uygulanır,
+    yoksa fotoğraf yan görünür. Temizlenmiş dosyanın baytlarını döner; açılamazsa None.
+    """
+    try:
+        with warnings.catch_warnings():
+            # Çok büyük çözünürlük (sıkıştırma bombası) uyarısı hata sayılır
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(BytesIO(data)) as image:
+                if image.format != PHOTO_FORMATS[ext]:
+                    return None   # içerik başka bir biçim
+                image.load()
+                image = ImageOps.exif_transpose(image)
+                if ext == "jpg" and image.mode not in ("RGB", "L"):
+                    image = image.convert("RGB")
+                elif ext == "webp" and image.mode not in ("RGB", "RGBA"):
+                    image = image.convert("RGBA")
+                out = BytesIO()
+                options = {"jpg": {"quality": 88, "optimize": True},
+                           "png": {"optimize": True},
+                           "webp": {"quality": 88}}[ext]
+                # Renk profili gizli bilgi içermez, renkler doğru görünsün diye korunur
+                icc_profile = image.info.get("icc_profile")
+                if icc_profile:
+                    options["icc_profile"] = icc_profile
+                image.save(out, format=PHOTO_FORMATS[ext], **options)
+                return out.getvalue()
+    except (UnidentifiedImageError, Image.DecompressionBombError, Image.DecompressionBombWarning,
+            OSError, ValueError, SyntaxError):
+        return None
+
+
 def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAGES_DIR):
     # template_folder: dashboard.html, bölümlerin HTML'ini {% include %} ile buradan alır
     app = Flask(__name__, static_folder=None, template_folder=str(ROOT / "admin"))
@@ -91,6 +151,24 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
         PRODUCT_IMAGES_DIR=Path(product_images_dir),
     )
     failed_attempts = {}  # ip -> (deneme sayısı, ilk hatalı deneme zamanı)
+
+    @app.before_request
+    def reject_cross_site_writes():
+        """Başka bir siteden gönderilmiş değişiklik isteklerini reddeder (CSRF'e karşı 2. katman).
+
+        Tarayıcılar POST / PUT / DELETE isteklerine, isteğin hangi siteden geldiğini (Origin)
+        ekler ve sayfa bunu değiştiremez. Bizim siteden gelmiyorsa istek işlenmez.
+        Origin hiç yoksa (tarayıcı dışı araçlar) istek geçer: oturum çerezi zaten
+        yalnızca tarayıcıdadır ve ilk katman (SameSite çerezi) yerinde durur.
+        """
+        if request.method in ("GET", "HEAD", "OPTIONS") or not request.path.startswith("/api/"):
+            return None
+        origin = request.headers.get("Origin")
+        if origin is None:
+            return None
+        if origin == "null" or urlsplit(origin).netloc != request.host:
+            return jsonify(ok=False, error="İstek başka bir siteden geldiği için reddedildi."), 403
+        return None
 
     @app.after_request
     def security_headers(response):
@@ -253,7 +331,7 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
     def is_id_list(value):
         """Tekrarsız tam sayı listesi mi? (True/False sayı sayılmaz)"""
         return (isinstance(value, list)
-                and all(isinstance(i, int) and not isinstance(i, bool) for i in value)
+                and all(isinstance(i, int) and not isinstance(i, bool) and 1 <= i <= MAX_DB_ID for i in value)
                 and len(set(value)) == len(value))
 
     def list_categories(conn):
@@ -452,15 +530,17 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
                 return None, f"{label} en fazla {MAX_PRODUCT_DESCRIPTION_LENGTH} karakter olabilir."
             values[field] = value
 
-        category_id = form.get("category_id", "")
-        if not category_id.isascii() or not category_id.isdecimal():
+        category_id = parse_id(form.get("category_id", ""))
+        if category_id is None:
             return None, "Lütfen bir kategori seçin."
-        values["category_id"] = int(category_id)
+        values["category_id"] = category_id
 
         # Fiyat tam sayı TL: yalnızca rakam (eksi, ondalık ve boşluk kabul edilmez)
         price = form.get("price", "").strip()
         if not price.isascii() or not price.isdecimal():
             return None, "Fiyat 0 ya da daha büyük bir tam sayı olmalı."
+        if len(price) > len(str(MAX_PRODUCT_PRICE)):   # dev sayıyı çevirmeye bile çalışma
+            return None, f"Fiyat en fazla {MAX_PRODUCT_PRICE} olabilir."
         if int(price) > MAX_PRODUCT_PRICE:
             return None, f"Fiyat en fazla {MAX_PRODUCT_PRICE} olabilir."
         values["price"] = int(price)
@@ -488,7 +568,11 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
         ext = detect_image_type(data)
         if ext is None:
             return None, None, "Fotoğraf JPG, PNG ya da WEBP olmalı."
-        return data, ext, None
+        # Kaydedilen dosya, yüklenen dosya değil: yeniden oluşturulmuş, gizli bilgilerden temizlenmiş hali
+        cleaned = clean_photo(data, ext)
+        if cleaned is None:
+            return None, None, "Fotoğraf açılamadı (dosya bozuk ya da çok büyük olabilir)."
+        return cleaned, ext, None
 
     def save_photo_file(data, ext):
         """Fotoğrafı rastgele bir adla kaydeder. (dosya yolu, veritabanına yazılacak adres) döner.
@@ -563,7 +647,7 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
                 saved_file.unlink(missing_ok=True)   # kayıt olmadıysa fotoğraf da kalmasın
         return jsonify(ok=True, product=product_to_dict(row)), 201
 
-    @app.put("/api/admin/products/<int:product_id>")
+    @app.put("/api/admin/products/<int(max=9223372036854775807):product_id>")
     @api_login_required
     def api_update_product(product_id):
         """Ürün düzenleme formu: değişiklikler hemen kaydedilir. Gövde multipart/form-data.
@@ -618,7 +702,7 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
         delete_photo_file(old_photo_to_delete)
         return jsonify(ok=True, product=product_to_dict(row))
 
-    @app.delete("/api/admin/products/<int:product_id>")
+    @app.delete("/api/admin/products/<int(max=9223372036854775807):product_id>")
     @api_login_required
     def api_delete_product(product_id):
         """Ürünü hemen siler (fotoğrafıyla birlikte).
