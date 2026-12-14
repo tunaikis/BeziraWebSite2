@@ -11,3 +11,125 @@
 #urunler .data-table {
     --table-columns: 1.6fr 1.6fr 0.9fr 1.3fr 2.2fr 2.2fr 1fr 52px;
 }
+
+/* ---------- Ürün formu ---------- */
+
+/* Kategori formundan geniş: solda fotoğraf, sağda alanlar */
+#product-dialog {
+    width: 720px;
+}
+
+.product-form-body {
+    display: flex;
+    gap: 24px;
+}
+
+.product-fields {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Fotoğraf sütunu */
+.photo-field {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 220px;
+}
+
+.photo-title {
+    margin-bottom: 6px;
+    color: var(--color-bg);
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* Gerçek dosya seçici görünmez ama klavyeyle seçilebilir */
+.photo-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Fotoğraf kutusu: kare, kesikli çerçeve; dashboard.css'teki .modal-form label ayarlarını ezer */
+.modal-form .photo-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    margin: 0;
+    overflow: hidden;
+    border: 2px dashed #dcdfde;
+    border-radius: 12px;
+    background-color: #f4f6f8;
+    cursor: pointer;
+}
+
+.modal-form .photo-box:hover,
+.photo-input:focus-visible + .photo-box {
+    border-color: var(--color-bg);
+}
+
+.photo-input:focus-visible + .photo-box {
+    box-shadow: 0 0 0 3px rgba(9, 67, 64, 0.15);
+}
+
+.photo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #5f6368;
+    font-size: 14px;
+    font-weight: normal;
+}
+
+.photo-plus {
+    font-size: 36px;
+    line-height: 1.1;
+}
+
+/* Seçilen fotoğraf kutuyu doldurur (taşan kısmı kırpılır) */
+.photo-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.photo-preview[hidden],
+.photo-placeholder[hidden] {
+    display: none;
+}
+
+/* "Fotoğrafı kaldır": kutunun altında küçük kırmızı yazı */
+.photo-remove {
+    align-self: center;
+    margin-top: 8px;
+    padding: 4px 8px;
+    border: none;
+    background: none;
+    color: #d93025;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.photo-remove:hover {
+    text-decoration: underline;
+}
+
+/* Dar ekranda fotoğraf alanların üstüne geçer */
+@media (max-width: 720px) {
+    .product-form-body {
+        flex-direction: column;
+    }
+
+    .photo-field {
+        width: 100%;
+        max-width: 220px;
+        align-self: center;
+    }
+}

@@ -324,16 +324,29 @@
     font-weight: bold;
 }
 
-.modal-form input[type="text"] {
+/* Formlardaki yazı, sayı, seçim ve çok satırlı alanlar aynı görünür */
+.modal-form input[type="text"],
+.modal-form input[type="number"],
+.modal-form select,
+.modal-form textarea {
     margin-bottom: 18px;
     padding: 10px 12px;
     border: 1px solid #dcdfde;
     border-radius: 8px;
+    background-color: #ffffff;
+    color: var(--color-bg);
     font-family: inherit;
     font-size: 15px;
 }
 
-.modal-form input[type="text"]:focus {
+.modal-form textarea {
+    resize: vertical;   /* yalnızca boyu uzatılabilir */
+}
+
+.modal-form input[type="text"]:focus,
+.modal-form input[type="number"]:focus,
+.modal-form select:focus,
+.modal-form textarea:focus {
     outline: none;
     border-color: var(--color-bg);
     box-shadow: 0 0 0 3px rgba(9, 67, 64, 0.15);

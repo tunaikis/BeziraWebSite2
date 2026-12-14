@@ -34,7 +34,7 @@ MAX_CATEGORY_NAME_LENGTH = 100  # formdaki maxlength ile aynı
 PUBLIC_ADMIN_FILES = {
     "admin.css", "admin-login.js", "dashboard.css", "dashboard.js",
     "dashboard-kategoriler/kategoriler.css", "dashboard-kategoriler/kategoriler.js",
-    "dashboard-urunler/urunler.css",
+    "dashboard-urunler/urunler.css", "dashboard-urunler/urunler.js",
 }
 
 

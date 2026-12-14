@@ -220,6 +220,8 @@ check("Kategoriler HTML'i sayfaya eklendi, include satırı görünmüyor",
       b'id="kategoriler"' in r.data and b"{%" not in r.data)
 check("Ürünler bölümü ve CSS'i sayfada",
       b'id="urunler"' in r.data and b"/admin/dashboard-urunler/urunler.css" in r.data)
+check("Ürün formu ve JS'i sayfada",
+      b'id="product-dialog"' in r.data and b"/admin/dashboard-urunler/urunler.js" in r.data)
 check("Kategori CSS ve JS'i sayfada bağlı",
       b"/admin/dashboard-kategoriler/kategoriler.css" in r.data
       and b"/admin/dashboard-kategoriler/kategoriler.js" in r.data)

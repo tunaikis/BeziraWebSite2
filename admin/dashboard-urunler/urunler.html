@@ -26,3 +26,74 @@
                 </div>
             </div>
         </section>
+
+        <!-- Ürün ekleme formu: "+ Ekle"ye basınca ekranın üstünde açılır.
+             Solda fotoğraf alanı, sağda ürün bilgileri. -->
+        <dialog id="product-dialog" class="modal" aria-labelledby="product-dialog-title">
+            <form id="product-form" class="modal-form">
+                <div class="modal-header">
+                    <h2 id="product-dialog-title" class="modal-title">Ürün Ekle</h2>
+                    <button type="button" class="modal-close" id="product-close" aria-label="Kapat">&times;</button>
+                </div>
+
+                <div class="product-form-body">
+                    <!-- Fotoğraf (isteğe bağlı): kutuya basınca dosya seçilir, seçilen fotoğraf kutuda görünür -->
+                    <div class="photo-field">
+                        <span class="photo-title">Ürün Fotoğrafı</span>
+                        <!-- Gerçek dosya seçici gizli; klavyeyle odaklanınca kutu çerçevelenir -->
+                        <input type="file" id="product-photo" name="photo" class="photo-input"
+                               accept="image/jpeg,image/png,image/webp">
+                        <label for="product-photo" class="photo-box">
+                            <img id="product-photo-preview" class="photo-preview" alt="Seçilen ürün fotoğrafı" hidden>
+                            <span id="product-photo-placeholder" class="photo-placeholder">
+                                <span class="photo-plus">+</span>
+                                Fotoğraf ekle
+                            </span>
+                        </label>
+                        <button type="button" id="product-photo-remove" class="photo-remove" hidden>Fotoğrafı kaldır</button>
+                    </div>
+
+                    <div class="product-fields">
+                        <label for="product-name-tr">Ürün Adı TR</label>
+                        <input type="text" id="product-name-tr" name="name_tr" maxlength="100" required>
+
+                        <label for="product-name-en">Ürün Adı ENG</label>
+                        <input type="text" id="product-name-en" name="name_en" maxlength="100" required>
+
+                        <!-- Seçenekler form açılınca veritabanındaki kategorilerden doldurulur -->
+                        <label for="product-category">Kategori</label>
+                        <select id="product-category" name="category_id" required>
+                            <option value="" disabled selected>Kategori seçin</option>
+                        </select>
+
+                        <!-- Fiyat tam sayı (TL); veritabanında da tam sayı tutuluyor -->
+                        <label for="product-price">Fiyat (₺)</label>
+                        <input type="number" id="product-price" name="price" min="0" step="1"
+                               inputmode="numeric" required>
+
+                        <label for="product-description-tr">Açıklama TR</label>
+                        <textarea id="product-description-tr" name="description_tr" rows="3" maxlength="500"></textarea>
+
+                        <label for="product-description-en">Açıklama ENG</label>
+                        <textarea id="product-description-en" name="description_en" rows="3" maxlength="500"></textarea>
+
+                        <!-- Aktiflik: sağda yeşil (aktif), solda kırmızı (pasif) -->
+                        <div class="toggle-row">
+                            <span id="product-active-label">Aktiflik</span>
+                            <label class="toggle">
+                                <input type="checkbox" id="product-active" name="is_active"
+                                       aria-labelledby="product-active-label" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hata olursa mesaj buraya yazılır -->
+                <p id="product-form-error" class="form-error" role="alert"></p>
+
+                <div class="modal-footer">
+                    <button type="submit" class="add-button" id="product-form-save">Kaydet</button>
+                </div>
+            </form>
+        </dialog>
