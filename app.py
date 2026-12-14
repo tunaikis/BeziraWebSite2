@@ -15,7 +15,8 @@ from datetime import timedelta
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, redirect, request, send_from_directory, session
+from flask import (Flask, abort, jsonify, make_response, redirect, render_template, request,
+                   send_from_directory, session)
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "database"))
@@ -30,7 +31,10 @@ LOCKOUT_SECONDS = 15 * 60
 MAX_CATEGORY_NAME_LENGTH = 100  # formdaki maxlength ile aynı
 
 # admin klasöründen giriş yapmadan sunulabilecek dosyalar (izin listesi)
-PUBLIC_ADMIN_FILES = {"admin.css", "admin-login.js", "dashboard.css", "dashboard.js"}
+PUBLIC_ADMIN_FILES = {
+    "admin.css", "admin-login.js", "dashboard.css", "dashboard.js",
+    "dashboard-kategoriler/kategoriler.css", "dashboard-kategoriler/kategoriler.js",
+}
 
 
 def _load_secret_key():
@@ -49,7 +53,8 @@ def _load_secret_key():
 
 
 def create_app(db_path=DB_PATH, secret_key=None):
-    app = Flask(__name__, static_folder=None)
+    # template_folder: dashboard.html, bölümlerin HTML'ini {% include %} ile buradan alır
+    app = Flask(__name__, static_folder=None, template_folder=str(ROOT / "admin"))
     app.config.update(
         DB_PATH=db_path,
         SECRET_KEY=secret_key or _load_secret_key(),
@@ -97,11 +102,12 @@ def create_app(db_path=DB_PATH, secret_key=None):
     @app.get("/admin/dashboard")
     @login_required
     def admin_dashboard():
-        response = send_from_directory(ROOT / "admin", "dashboard.html")
+        # Bölümlerin HTML'i (ör. dashboard-kategoriler/kategoriler.html) sayfaya burada eklenir
+        response = make_response(render_template("dashboard.html"))
         response.headers["Cache-Control"] = "no-store"  # çıkıştan sonra "geri" ile görünmesin
         return response
 
-    @app.get("/admin/<filename>")
+    @app.get("/admin/<path:filename>")
     def admin_assets(filename):
         # admin klasörü toptan açılmaz: yalnızca bu listedekiler sunulur.
         # dashboard.html burada YOK; ona sadece giriş kontrolü yapan route üzerinden ulaşılır.

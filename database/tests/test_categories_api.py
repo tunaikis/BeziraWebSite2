@@ -216,6 +216,11 @@ check("Dashboard'da satır şablonu ve tutamaç var",
       b'id="category-row-template"' in r.data and b'class="drag-handle"' in r.data)
 check("Sıra Kaydet butonu sayfa açılınca kullanılamaz (disabled)",
       b'id="category-order-save" disabled' in r.data)
+check("Kategoriler HTML'i sayfaya eklendi, include satırı görünmüyor",
+      b'id="kategoriler"' in r.data and b"{%" not in r.data)
+check("Kategori CSS ve JS'i sayfada bağlı",
+      b"/admin/dashboard-kategoriler/kategoriler.css" in r.data
+      and b"/admin/dashboard-kategoriler/kategoriler.js" in r.data)
 
 tmp.cleanup()
 print(f"\n{sum(results)}/{len(results)} test geçti.")

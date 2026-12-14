@@ -95,9 +95,15 @@ for path in ["/bezira.db", "/app.py", "/database/db.py", "/.secret_key", "/admin
 check("/css/../app.py erişilemez", client.get("/css/../app.py").status_code == 404)
 check("/admin/../app.py erişilemez", client.get("/admin/../app.py").status_code == 404)
 check("Girişsiz /admin/dashboard.html erişilemez", client.get("/admin/dashboard.html").status_code == 404)
+check("Bölüm HTML'i (kategoriler.html) tek başına sunulmaz",
+      client.get("/admin/dashboard-kategoriler/kategoriler.html").status_code == 404)
+check("/admin/dashboard-kategoriler/../../app.py erişilemez",
+      client.get("/admin/dashboard-kategoriler/../../app.py").status_code == 404)
 
 # Giriş sayfasının ihtiyaç duyduğu dosyalar girişsiz de yüklenebilmeli
-for path in ["/admin/admin.css", "/admin/admin-login.js", "/admin/dashboard.css", "/admin/dashboard.js", "/css/style.css", "/images/logo.png"]:
+for path in ["/admin/admin.css", "/admin/admin-login.js", "/admin/dashboard.css", "/admin/dashboard.js",
+             "/admin/dashboard-kategoriler/kategoriler.css", "/admin/dashboard-kategoriler/kategoriler.js",
+             "/css/style.css", "/images/logo.png"]:
     check(f"{path} yüklenir", client.get(path).status_code == 200)
 
 # 7. Brute-force kilidi

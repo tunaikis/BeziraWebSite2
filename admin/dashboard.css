@@ -109,16 +109,10 @@
     gap: 12px;
 }
 
-/* Sıra değişmediyse Kaydet soluk ve tıklanamaz */
-#category-order-save:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
 /* Tablo: başlık satırı ve kategori satırları aynı sütun genişliklerini kullanır,
-   böylece satırdaki veriler başlıkların tam altına hizalanır. */
+   böylece satırdaki veriler başlıkların tam altına hizalanır.
+   Sütun genişlikleri (--table-columns) her bölümün kendi CSS dosyasında verilir. */
 .data-table {
-    --table-columns: 2.4fr 2fr 1.4fr 0.8fr 1fr 52px;   /* son sütun: "..." butonu */
     margin-top: 24px;
 }
 
@@ -167,54 +161,6 @@
 .table-row > span {
     padding: 12px 16px;
     overflow-wrap: anywhere;   /* uzun isimler taşmasın */
-}
-
-/* İlk hücre: ok + tutamaç + Türkçe ad yan yana */
-.table-row .cell-name {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-left: 8px;
-}
-
-.table-row .cell-name .name-tr {
-    margin-left: 4px;
-}
-
-/* Aşağı ok butonu (ileride ürünleri açacak) */
-.expand-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: none;
-    border-radius: 6px;
-    background: none;
-    cursor: pointer;
-}
-
-.expand-button:hover,
-.expand-button:focus-visible {
-    background-color: #f4f6f8;
-    outline: none;
-}
-
-/* Ok: iki kenarı çizili, 45° döndürülmüş kare -> aşağı bakan "v" */
-.chevron-down {
-    width: 8px;
-    height: 8px;
-    margin-top: -4px;
-    border-right: 2px solid #5f6368;
-    border-bottom: 2px solid #5f6368;
-    transform: rotate(45deg);
-}
-
-.expand-button:hover .chevron-down,
-.expand-button:focus-visible .chevron-down {
-    border-color: var(--color-bg);
 }
 
 /* Son hücre: "..." butonu ve açılır menüsü */
@@ -288,67 +234,6 @@
 
 .row-menu .menu-delete {
     color: #d93025;
-}
-
-/* Sürükleme tutamacı: 2x2 dizilmiş 4 küçük kare = bir büyük kare */
-.drag-handle {
-    display: grid;
-    grid-template-columns: 7px 7px;
-    gap: 3px;
-    flex-shrink: 0;
-    padding: 5px;
-    border: none;
-    border-radius: 6px;
-    background: none;
-    cursor: grab;
-    touch-action: none;   /* dokunmatik ekranda sürüklerken sayfa kaymasın */
-}
-
-.drag-handle span {
-    width: 7px;
-    height: 7px;
-    border-radius: 2px;
-    background-color: #9aa0a6;
-}
-
-.drag-handle:hover,
-.drag-handle:focus-visible {
-    background-color: #f4f6f8;
-    outline: none;
-}
-
-.drag-handle:hover span,
-.drag-handle:focus-visible span {
-    background-color: var(--color-bg);
-}
-
-/* Sürüklenen satır: imleci takip eder, havada duruyormuş gibi görünür */
-.table-row.dragging {
-    position: relative;
-    z-index: 2;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-    opacity: 0.95;
-}
-
-.table-row.dragging .drag-handle {
-    cursor: grabbing;
-}
-
-body.is-dragging {
-    cursor: grabbing;
-    user-select: none;   /* sürüklerken yazılar seçilmesin */
-}
-
-/* Bırakma yeri: satırın üst kenarına hizalanan koyu yeşil çizgi */
-.drop-indicator {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 3px;
-    border-radius: 3px;
-    background-color: var(--color-bg);
-    pointer-events: none;
-    z-index: 1;
 }
 
 /* Aktiflik: yeşil "Aktif" / kırmızı "Pasif" */

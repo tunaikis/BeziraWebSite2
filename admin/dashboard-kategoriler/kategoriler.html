@@ -1,0 +1,99 @@
+        <!-- Kategoriler bölümü. dashboard.html'e sunucu tarafında eklenir (Jinja include). -->
+
+        <!-- Kategoriler: menüde "Kategoriler"e basılınca (#kategoriler) görünür -->
+        <section id="kategoriler" class="panel-section">
+            <div class="section-header">
+                <h1 class="section-title">Kategoriler</h1>
+                <div class="header-buttons">
+                    <button type="button" class="add-button" id="category-add-button">+ Ekle</button>
+                    <!-- Bekleyen sıra, düzenleme ve silme değişikliklerini birlikte kaydeder;
+                         değişiklik yokken kullanılamaz -->
+
+                    <button type="button" class="add-button" id="category-order-save" disabled>Kaydet</button>
+                </div>
+            </div>
+
+            <!-- Kategori tablosu: sabit başlık + altında her kategori için yuvarlak köşeli bir satır -->
+            <div class="data-table" role="table" aria-label="Kategoriler">
+                <div class="table-header" role="row">
+                    <span role="columnheader">Kategori Adı TR</span>
+                    <span role="columnheader">Kategori Adı ENG</span>
+                    <span role="columnheader">Toplam Ürün Sayısı</span>
+                    <span role="columnheader">Sırası</span>
+                    <span role="columnheader">Aktiflik</span>
+                    <!-- Satırlardaki "..." butonunun sütunu: başlıkta boş -->
+                    <span class="header-spacer" aria-hidden="true"></span>
+                </div>
+
+                <!-- Satırlar JavaScript ile veritabanından doldurulur -->
+                <div id="category-rows" class="table-rows" role="rowgroup">
+                    <!-- Sürüklerken satırın nereye bırakılacağını gösteren çizgi -->
+                    <div id="drop-indicator" class="drop-indicator" hidden></div>
+                </div>
+                <p id="category-empty" class="table-message" hidden>Henüz kategori eklenmedi.</p>
+            </div>
+        </section>
+
+        <!-- Kategori ekleme formu: "+ Ekle"ye basınca ekranın üstünde açılır -->
+        <dialog id="category-dialog" class="modal" aria-labelledby="category-dialog-title">
+            <form id="category-form" class="modal-form">
+                <div class="modal-header">
+                    <h2 id="category-dialog-title" class="modal-title">Kategori Ekle</h2>
+                    <button type="button" class="modal-close" id="category-close" aria-label="Kapat">&times;</button>
+                </div>
+
+                <label for="category-name-tr">Kategori Adı TR</label>
+                <input type="text" id="category-name-tr" name="name_tr" maxlength="100" required>
+
+                <label for="category-name-en">Kategori Adı ENG</label>
+                <input type="text" id="category-name-en" name="name_en" maxlength="100" required>
+
+                <!-- Aktiflik: sağda yeşil (aktif), solda kırmızı (pasif) -->
+                <div class="toggle-row">
+                    <span id="category-active-label">Aktiflik</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="category-active" name="is_active"
+                               aria-labelledby="category-active-label" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <!-- Kayıt sırasında hata olursa mesaj buraya yazılır -->
+                <p id="category-form-error" class="form-error" role="alert"></p>
+
+                <div class="modal-footer">
+                    <button type="submit" class="add-button" id="category-save">Kaydet</button>
+                </div>
+            </form>
+        </dialog>
+
+        <!-- Her kategori satırı bu şablondan kopyalanır -->
+        <template id="category-row-template">
+            <div class="table-row" role="row">
+                <span role="cell" class="cell-name">
+                    <!-- Aşağı ok: ileride kategoriye ait ürünleri gösterecek (şimdilik işlevsiz) -->
+                    <button type="button" class="expand-button" aria-label="Kategorinin ürünlerini göster">
+                        <span class="chevron-down"></span>
+                    </button>
+                    <!-- Sürükleme tutamacı: 4 küçük kare, birlikte büyük bir kare -->
+                    <button type="button" class="drag-handle"
+                            aria-label="Sırayı değiştirmek için basılı tutup sürükleyin ya da ok tuşlarını kullanın">
+                        <span></span><span></span><span></span><span></span>
+                    </button>
+                    <span class="name-tr"></span>
+                </span>
+                <span role="cell" class="name-en"></span>
+                <span role="cell" class="product-count"></span>
+                <span role="cell" class="sort-order"></span>
+                <span role="cell"><span class="status-badge"></span></span>
+                <!-- "..." : Düzenle / Sil menüsü -->
+                <span role="cell" class="cell-actions">
+                    <button type="button" class="more-button" aria-label="Diğer işlemler"
+                            aria-haspopup="menu" aria-expanded="false">&middot;&middot;&middot;</button>
+                    <span class="row-menu" role="menu" hidden>
+                        <button type="button" role="menuitem" class="menu-edit">Düzenle</button>
+                        <button type="button" role="menuitem" class="menu-delete">Sil</button>
+                    </span>
+                </span>
+            </div>
+        </template>
