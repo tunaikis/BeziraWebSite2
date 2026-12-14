@@ -1,0 +1,28 @@
+        <!-- Ürünler bölümü. dashboard.html'e sunucu tarafında eklenir (Jinja include). -->
+
+        <!-- Ürünler: menüde "Ürünler"e basılınca (#urunler) görünür -->
+        <section id="urunler" class="panel-section">
+            <div class="section-header">
+                <h1 class="section-title">Ürünler</h1>
+                <div class="header-buttons">
+                    <button type="button" class="add-button" id="product-add-button">+ Ekle</button>
+                    <!-- Bekleyen değişiklikleri kaydeder; değişiklik yokken kullanılamaz -->
+                    <button type="button" class="add-button" id="product-save" disabled>Kaydet</button>
+                </div>
+            </div>
+
+            <!-- Ürün tablosu: sabit başlık (satırlar daha sonra eklenecek) -->
+            <div class="data-table" role="table" aria-label="Ürünler">
+                <div class="table-header" role="row">
+                    <span role="columnheader">Adı TR</span>
+                    <span role="columnheader">Adı ENG</span>
+                    <span role="columnheader">Fiyat</span>
+                    <span role="columnheader">Kategori</span>
+                    <span role="columnheader">Açıklama TR</span>
+                    <span role="columnheader">Açıklama ENG</span>
+                    <span role="columnheader">Aktiflik</span>
+                    <!-- Satırlardaki "..." butonunun sütunu: başlıkta boş -->
+                    <span class="header-spacer" aria-hidden="true"></span>
+                </div>
+            </div>
+        </section>

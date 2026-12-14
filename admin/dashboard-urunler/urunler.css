@@ -1,0 +1,13 @@
+/* Admin paneli - Ürünler bölümü. Ortak stiller dashboard.css'te. */
+
+/* Değişiklik yokken Kaydet soluk ve tıklanamaz */
+#product-save:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Ürün tablosunun sütun genişlikleri:
+   Adı TR, Adı ENG, Fiyat, Kategori, Açıklama TR, Açıklama ENG, Aktiflik, "..." butonu */
+#urunler .data-table {
+    --table-columns: 1.6fr 1.6fr 0.9fr 1.3fr 2.2fr 2.2fr 1fr 52px;
+}

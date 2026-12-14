@@ -103,6 +103,7 @@ check("/admin/dashboard-kategoriler/../../app.py erişilemez",
 # Giriş sayfasının ihtiyaç duyduğu dosyalar girişsiz de yüklenebilmeli
 for path in ["/admin/admin.css", "/admin/admin-login.js", "/admin/dashboard.css", "/admin/dashboard.js",
              "/admin/dashboard-kategoriler/kategoriler.css", "/admin/dashboard-kategoriler/kategoriler.js",
+             "/admin/dashboard-urunler/urunler.css",
              "/css/style.css", "/images/logo.png"]:
     check(f"{path} yüklenir", client.get(path).status_code == 200)
 
