@@ -7,9 +7,15 @@
 }
 
 /* Ürün tablosunun sütun genişlikleri:
-   Adı TR, Adı ENG, Fiyat, Kategori, Açıklama TR, Açıklama ENG, Aktiflik, "..." butonu */
+   Adı TR, Adı ENG, Fiyat, Kategori, Açıklama TR, Açıklama ENG, Aktiflik, Görsel */
 #urunler .data-table {
-    --table-columns: 1.6fr 1.6fr 0.9fr 1.3fr 2.2fr 2.2fr 1fr 52px;
+    --table-columns: 1.3fr 1.3fr 0.8fr 1.2fr 2.4fr 2.4fr 0.9fr 0.9fr;
+}
+
+/* Başlık ince kalsın: 8 sütun var, yazılar iki satıra kırılmasın */
+#urunler .table-header > span {
+    padding: 6px 12px;
+    white-space: nowrap;
 }
 
 /* ---------- Ürün formu ---------- */
