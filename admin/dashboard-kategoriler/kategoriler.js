@@ -125,6 +125,24 @@ async function loadCategories() {
 
 loadCategories();
 
+// Ürünler bölümünde ürün eklenince / düzenlenince / silinince yalnızca ürün sayıları yenilenir.
+// Tablo baştan yüklenmez: kaydedilmemiş kategori değişiklikleri kaybolmasın.
+document.addEventListener("products-changed", async () => {
+    try {
+        const { categories } = await api("/api/admin/categories");
+        for (const category of categories) {
+            const shown = categoriesById.get(category.id);
+            if (shown) shown.product_count = category.product_count;
+            const saved = savedById.get(category.id);
+            if (saved) saved.product_count = category.product_count;
+            const row = rowsContainer.querySelector(`.table-row[data-id="${category.id}"]`);
+            if (row) row.querySelector(".product-count").textContent = category.product_count;
+        }
+    } catch {
+        // Sayılar yenilenemezse eski haliyle kalır; sunucu yine de ürünü olan kategoriyi sildirmez
+    }
+});
+
 // Ekranda bir şey değişti (sıra, düzenleme ya da silme). Veritabanına YAZILMAZ.
 function changed() {
     renumberRows();

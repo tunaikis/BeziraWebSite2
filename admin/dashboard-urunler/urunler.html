@@ -5,13 +5,12 @@
             <div class="section-header">
                 <h1 class="section-title">Ürünler</h1>
                 <div class="header-buttons">
+                    <!-- Ürünlerde ayrı bir Kaydet yok: ekleme, düzenleme ve silme hemen kaydedilir -->
                     <button type="button" class="add-button" id="product-add-button">+ Ekle</button>
-                    <!-- Bekleyen değişiklikleri kaydeder; değişiklik yokken kullanılamaz -->
-                    <button type="button" class="add-button" id="product-save" disabled>Kaydet</button>
                 </div>
             </div>
 
-            <!-- Ürün tablosu: sabit başlık (satırlar daha sonra eklenecek) -->
+            <!-- Ürün tablosu: sabit başlık + altında her ürün için yuvarlak köşeli bir satır -->
             <div class="data-table" role="table" aria-label="Ürünler">
                 <div class="table-header" role="row">
                     <span role="columnheader">Adı TR</span>
@@ -23,8 +22,41 @@
                     <span role="columnheader">Aktiflik</span>
                     <span role="columnheader">Görsel</span>
                 </div>
+
+                <!-- Satırlar JavaScript ile veritabanından doldurulur -->
+                <div id="product-rows" class="table-rows" role="rowgroup"></div>
+                <p id="product-empty" class="table-message" hidden>Henüz ürün eklenmedi.</p>
+            </div>
+
+            <!-- "..." menüsü: tüm satırlar bu tek menüyü kullanır; basılan butonun yanında açılır -->
+            <div id="product-row-menu" class="row-menu product-row-menu" role="menu" hidden>
+                <button type="button" role="menuitem" class="menu-edit">Düzenle</button>
+                <button type="button" role="menuitem" class="menu-delete">Sil</button>
             </div>
         </section>
+
+        <!-- Her ürün satırı bu şablondan kopyalanır (sütunlar başlıkla aynı sırada).
+             "..." butonu tablonun dışında, satırın solunda durur. -->
+        <template id="product-row-template">
+            <div class="product-line">
+                <button type="button" class="more-button" aria-label="Diğer işlemler"
+                        aria-haspopup="menu" aria-expanded="false">&middot;&middot;&middot;</button>
+                <div class="table-row" role="row">
+                    <span role="cell" class="name-tr"></span>
+                    <span role="cell" class="name-en"></span>
+                    <span role="cell" class="price"></span>
+                    <span role="cell" class="category-name"></span>
+                    <span role="cell"><span class="description description-tr"></span></span>
+                    <span role="cell"><span class="description description-en"></span></span>
+                    <span role="cell"><span class="status-badge"></span></span>
+                    <!-- Fotoğraf varsa küçük resim, yoksa "—" -->
+                    <span role="cell" class="cell-photo">
+                        <img class="product-thumb" alt="" hidden>
+                        <span class="no-photo" hidden>—</span>
+                    </span>
+                </div>
+            </div>
+        </template>
 
         <!-- Ürün ekleme formu: "+ Ekle"ye basınca ekranın üstünde açılır.
              Solda fotoğraf alanı, sağda ürün bilgileri. -->

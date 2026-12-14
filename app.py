@@ -383,6 +383,25 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
             "sort_order": row["sort_order"],
         }
 
+    @app.get("/api/admin/products")
+    @api_login_required
+    def api_list_products():
+        """Ürünler tablosu: tüm ürünler, kategori adıyla birlikte.
+
+        Sıra: önce kategorilerin sırası, kategori içinde ürünün sort_order'ı, sonra eklenme sırası.
+        """
+        conn = get_connection(app.config["DB_PATH"])
+        try:
+            rows = conn.execute(
+                "SELECT p.*, c.name_tr AS category_name FROM product p "
+                "JOIN category c ON c.id = p.category_id "
+                "ORDER BY c.sort_order, c.id, p.sort_order, p.id"
+            ).fetchall()
+        finally:
+            conn.close()
+        products = [{**product_to_dict(r), "category_name": r["category_name"]} for r in rows]
+        return jsonify(ok=True, products=products)
+
     def validate_product_fields(form):
         """Ürün formundaki yazı alanlarını kontrol eder.
 
@@ -422,6 +441,54 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
         values["is_available"] = int(is_active)
         return values, None
 
+    CATEGORY_GONE = "Seçilen kategori bulunamadı (silinmiş olabilir). Formu kapatıp yeniden açın."
+    PRODUCT_GONE = "Ürün bulunamadı (silinmiş olabilir). Sayfayı yenileyin."
+
+    def read_uploaded_photo():
+        """Formdaki fotoğraf dosyasını okur (isteğe bağlı).
+
+        (veri, uzantı, hata) döner. Fotoğraf yoksa (None, None, None).
+        """
+        photo = request.files.get("photo")
+        if not photo or not photo.filename:
+            return None, None, None
+        data = photo.read()
+        if len(data) > MAX_PHOTO_BYTES:
+            return None, None, "Fotoğraf en fazla 5 MB olabilir."
+        ext = detect_image_type(data)
+        if ext is None:
+            return None, None, "Fotoğraf JPG, PNG ya da WEBP olmalı."
+        return data, ext, None
+
+    def save_photo_file(data, ext):
+        """Fotoğrafı rastgele bir adla kaydeder. (dosya yolu, veritabanına yazılacak adres) döner.
+
+        Kullanıcının verdiği dosya adı kullanılmaz (çakışma ve güvenlik).
+        """
+        images_dir = app.config["PRODUCT_IMAGES_DIR"]
+        images_dir.mkdir(parents=True, exist_ok=True)
+        file_name = f"{secrets.token_hex(16)}.{ext}"
+        path = images_dir / file_name
+        path.write_bytes(data)
+        return path, f"/images/products/{file_name}"
+
+    def delete_photo_file(image_path):
+        """Veritabanındaki adrese ait fotoğraf dosyasını siler.
+
+        Yalnızca ürün fotoğrafları klasöründeki dosyalar silinir; adres başka bir yeri
+        gösteriyorsa (ör. "../") hiçbir şey yapılmaz.
+        """
+        prefix = "/images/products/"
+        if not image_path or not image_path.startswith(prefix):
+            return
+        file_name = image_path[len(prefix):]
+        if not file_name or "/" in file_name or "\\" in file_name or file_name.startswith("."):
+            return
+        (app.config["PRODUCT_IMAGES_DIR"] / file_name).unlink(missing_ok=True)
+
+    def category_exists(conn, category_id):
+        return conn.execute("SELECT 1 FROM category WHERE id = ?", (category_id,)).fetchone() is not None
+
     @app.post("/api/admin/products")
     @api_login_required
     def api_create_product():
@@ -432,34 +499,19 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
         values, error = validate_product_fields(request.form)
         if error:
             return jsonify(ok=False, error=error), 400
-
-        # Fotoğraf isteğe bağlı
-        photo = request.files.get("photo")
-        photo_data, photo_ext = None, None
-        if photo and photo.filename:
-            photo_data = photo.read()
-            if len(photo_data) > MAX_PHOTO_BYTES:
-                return jsonify(ok=False, error="Fotoğraf en fazla 5 MB olabilir."), 400
-            photo_ext = detect_image_type(photo_data)
-            if photo_ext is None:
-                return jsonify(ok=False, error="Fotoğraf JPG, PNG ya da WEBP olmalı."), 400
+        photo_data, photo_ext, error = read_uploaded_photo()
+        if error:
+            return jsonify(ok=False, error=error), 400
 
         conn = get_connection(app.config["DB_PATH"])
         saved_file = None
         try:
-            if conn.execute("SELECT 1 FROM category WHERE id = ?", (values["category_id"],)).fetchone() is None:
-                return jsonify(ok=False, error="Seçilen kategori bulunamadı (silinmiş olabilir). "
-                                               "Formu kapatıp yeniden açın."), 409
+            if not category_exists(conn, values["category_id"]):
+                return jsonify(ok=False, error=CATEGORY_GONE), 409
 
             values["image_path"] = None
             if photo_data is not None:
-                # Dosya adı rastgele: kullanıcının verdiği ad kullanılmaz (çakışma ve güvenlik)
-                images_dir = app.config["PRODUCT_IMAGES_DIR"]
-                images_dir.mkdir(parents=True, exist_ok=True)
-                file_name = f"{secrets.token_hex(16)}.{photo_ext}"
-                saved_file = images_dir / file_name
-                saved_file.write_bytes(photo_data)
-                values["image_path"] = f"/images/products/{file_name}"
+                saved_file, values["image_path"] = save_photo_file(photo_data, photo_ext)
 
             try:
                 with conn:
@@ -472,8 +524,7 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
                     )
             except sqlite3.IntegrityError:
                 # Kontrolle kayıt arasında kategori silinmişse
-                return jsonify(ok=False, error="Seçilen kategori bulunamadı (silinmiş olabilir). "
-                                               "Formu kapatıp yeniden açın."), 409
+                return jsonify(ok=False, error=CATEGORY_GONE), 409
             saved_file = None   # kayıt başarılı: fotoğraf kalıcı
             row = conn.execute("SELECT * FROM product WHERE id = ?", (cursor.lastrowid,)).fetchone()
         finally:
@@ -481,6 +532,81 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
             if saved_file is not None:
                 saved_file.unlink(missing_ok=True)   # kayıt olmadıysa fotoğraf da kalmasın
         return jsonify(ok=True, product=product_to_dict(row)), 201
+
+    @app.put("/api/admin/products/<int:product_id>")
+    @api_login_required
+    def api_update_product(product_id):
+        """Ürün düzenleme formu: değişiklikler hemen kaydedilir. Gövde multipart/form-data.
+
+        Fotoğraf: yeni dosya gelirse eskisinin yerine geçer; remove_photo=1 gelirse kaldırılır;
+        ikisi de yoksa eski fotoğraf olduğu gibi kalır.
+        """
+        values, error = validate_product_fields(request.form)
+        if error:
+            return jsonify(ok=False, error=error), 400
+        photo_data, photo_ext, error = read_uploaded_photo()
+        if error:
+            return jsonify(ok=False, error=error), 400
+        remove_photo = request.form.get("remove_photo") == "1"
+
+        conn = get_connection(app.config["DB_PATH"])
+        saved_file = None
+        old_photo_to_delete = None
+        try:
+            current = conn.execute("SELECT image_path FROM product WHERE id = ?", (product_id,)).fetchone()
+            if current is None:
+                return jsonify(ok=False, error=PRODUCT_GONE), 404
+            if not category_exists(conn, values["category_id"]):
+                return jsonify(ok=False, error=CATEGORY_GONE), 409
+
+            values["id"] = product_id
+            values["image_path"] = current["image_path"]
+            if photo_data is not None:
+                saved_file, values["image_path"] = save_photo_file(photo_data, photo_ext)
+            elif remove_photo:
+                values["image_path"] = None
+
+            try:
+                with conn:
+                    conn.execute(
+                        "UPDATE product SET category_id = :category_id, name_tr = :name_tr, name_en = :name_en, "
+                        "description_tr = :description_tr, description_en = :description_en, price = :price, "
+                        "image_path = :image_path, is_available = :is_available WHERE id = :id",
+                        values,
+                    )
+            except sqlite3.IntegrityError:
+                return jsonify(ok=False, error=CATEGORY_GONE), 409
+            saved_file = None   # kayıt başarılı: yeni fotoğraf kalıcı
+            if current["image_path"] != values["image_path"]:
+                old_photo_to_delete = current["image_path"]   # değişti ya da kaldırıldı
+            row = conn.execute("SELECT * FROM product WHERE id = ?", (product_id,)).fetchone()
+        finally:
+            conn.close()
+            if saved_file is not None:
+                saved_file.unlink(missing_ok=True)   # kayıt olmadıysa yeni fotoğraf da kalmasın
+        # Eski fotoğraf ancak kayıt başarılı olduktan sonra silinir
+        delete_photo_file(old_photo_to_delete)
+        return jsonify(ok=True, product=product_to_dict(row))
+
+    @app.delete("/api/admin/products/<int:product_id>")
+    @api_login_required
+    def api_delete_product(product_id):
+        """Ürünü hemen siler (fotoğrafıyla birlikte).
+
+        Geçmiş siparişler etkilenmez: order_item'da ürünün adı ve fiyatı kopyalı durur,
+        product_id ise şema gereği NULL olur (ON DELETE SET NULL).
+        """
+        conn = get_connection(app.config["DB_PATH"])
+        try:
+            current = conn.execute("SELECT image_path FROM product WHERE id = ?", (product_id,)).fetchone()
+            if current is None:
+                return jsonify(ok=False, error=PRODUCT_GONE), 404
+            with conn:
+                conn.execute("DELETE FROM product WHERE id = ?", (product_id,))
+        finally:
+            conn.close()
+        delete_photo_file(current["image_path"])
+        return jsonify(ok=True)
 
     return app
 

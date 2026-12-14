@@ -1,11 +1,5 @@
 /* Admin paneli - Ürünler bölümü. Ortak stiller dashboard.css'te. */
 
-/* Değişiklik yokken Kaydet soluk ve tıklanamaz */
-#product-save:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
 /* Ürün tablosunun sütun genişlikleri:
    Adı TR, Adı ENG, Fiyat, Kategori, Açıklama TR, Açıklama ENG, Aktiflik, Görsel */
 #urunler .data-table {
@@ -16,6 +10,98 @@
 #urunler .table-header > span {
     padding: 6px 12px;
     white-space: nowrap;
+}
+
+/* ---------- Ürün satırları ---------- */
+
+/* Hücre boşlukları başlıktakiyle aynı: veriler başlıkların tam altına denk gelir.
+   Kelimeler ortadan bölünmez ("Hamburge-r" olmasın), satır kelime aralarından kırılır. */
+#urunler .table-row > span {
+    padding: 10px 12px;
+    overflow-wrap: break-word;
+}
+
+/* 8 sütun dar ekrana sığmaz: tablo bu genişliğin altına inmez, pencere darsa
+   tablo kendi içinde yana kaydırılır (sayfanın geri kalanı yerinde kalır) */
+#urunler .data-table {
+    overflow-x: auto;
+}
+
+/* Her satırın solunda, tablonun dışında "..." butonu durur.
+   Başlık da aynı kadar sağdan başlar ki sütunlar alt alta hizalı kalsın. */
+#urunler {
+    --row-button-space: 40px;   /* buton (32px) + arası (8px) */
+}
+
+#urunler .table-header {
+    min-width: 960px;
+    margin-left: var(--row-button-space);
+}
+
+#urunler .table-rows {
+    min-width: calc(960px + var(--row-button-space));
+}
+
+.product-line {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--row-button-space) - 32px);
+}
+
+.product-line .table-row {
+    flex: 1;
+    min-width: 0;
+}
+
+.product-line .more-button {
+    flex-shrink: 0;
+}
+
+/* Düzenle / Sil menüsü: tablo yana kaydırılabildiği için menü tablonun içinde değil,
+   ekrana göre konumlanır (yeri JavaScript'te basılan butona göre verilir) */
+.product-row-menu {
+    position: fixed;
+    right: auto;
+    z-index: 10;
+}
+
+/* Uzun açıklamalar en fazla 2 satır görünür (devamı "..."); tamamı üzerine gelince görünür */
+.description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: #5f6368;
+    font-size: 14px;
+}
+
+/* Görsel: küçük, köşeleri yuvarlak kare */
+.cell-photo {
+    display: flex;
+    align-items: center;
+}
+
+#urunler .table-row > .cell-photo {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.product-thumb {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border: 1px solid #dcdfde;
+    border-radius: 8px;
+}
+
+.product-thumb[hidden],
+.no-photo[hidden] {
+    display: none;
+}
+
+.no-photo {
+    color: #9aa0a6;
 }
 
 /* ---------- Ürün formu ---------- */
