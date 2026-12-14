@@ -30,6 +30,13 @@ LOCKOUT_SECONDS = 15 * 60
 
 MAX_CATEGORY_NAME_LENGTH = 100  # formdaki maxlength ile aynı
 
+# Ürünler (sınırlar ürün formundaki maxlength'lerle aynı)
+MAX_PRODUCT_NAME_LENGTH = 100
+MAX_PRODUCT_DESCRIPTION_LENGTH = 500
+MAX_PRODUCT_PRICE = 1_000_000          # TL, tam sayı; yazım hatalarına karşı üst sınır
+MAX_PHOTO_BYTES = 5 * 1024 * 1024      # 5 MB
+PRODUCT_IMAGES_DIR = ROOT / "images" / "products"   # yüklenen ürün fotoğrafları
+
 # admin klasöründen giriş yapmadan sunulabilecek dosyalar (izin listesi)
 PUBLIC_ADMIN_FILES = {
     "admin.css", "admin-login.js", "dashboard.css", "dashboard.js",
@@ -53,7 +60,22 @@ def _load_secret_key():
     return key_file.read_text(encoding="utf-8").strip()
 
 
-def create_app(db_path=DB_PATH, secret_key=None):
+def detect_image_type(data):
+    """Dosyanın ilk baytlarına bakarak gerçekten fotoğraf mı anlar.
+
+    Dosya adına ya da tarayıcının söylediği türe güvenilmez (kolayca değiştirilebilir).
+    JPEG / PNG / WEBP ise uzantıyı, değilse None döner.
+    """
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAGES_DIR):
     # template_folder: dashboard.html, bölümlerin HTML'ini {% include %} ile buradan alır
     app = Flask(__name__, static_folder=None, template_folder=str(ROOT / "admin"))
     app.config.update(
@@ -64,6 +86,9 @@ def create_app(db_path=DB_PATH, secret_key=None):
         # Site HTTPS'te yayına alınınca BEZIRA_HTTPS=1 verilmeli
         SESSION_COOKIE_SECURE=os.environ.get("BEZIRA_HTTPS") == "1",
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+        # Bir isteğin en büyük boyutu: fotoğraf + form alanları için biraz pay
+        MAX_CONTENT_LENGTH=MAX_PHOTO_BYTES + 64 * 1024,
+        PRODUCT_IMAGES_DIR=Path(product_images_dir),
     )
     failed_attempts = {}  # ip -> (deneme sayısı, ilk hatalı deneme zamanı)
 
@@ -337,6 +362,125 @@ def create_app(db_path=DB_PATH, secret_key=None):
         finally:
             conn.close()
         return jsonify(ok=True, categories=categories)
+
+    # --- Ürünler API'si (yalnızca giriş yapmış admin) ---
+    @app.errorhandler(413)
+    def request_too_large(_error):
+        # Flask normalde HTML sayfa döner; panel JSON beklediği için JSON dönülür
+        return jsonify(ok=False, error="Fotoğraf en fazla 5 MB olabilir."), 413
+
+    def product_to_dict(row):
+        return {
+            "id": row["id"],
+            "category_id": row["category_id"],
+            "name_tr": row["name_tr"],
+            "name_en": row["name_en"],
+            "description_tr": row["description_tr"],
+            "description_en": row["description_en"],
+            "price": row["price"],
+            "image_path": row["image_path"],
+            "is_active": bool(row["is_available"]),   # formdaki "Aktiflik"
+            "sort_order": row["sort_order"],
+        }
+
+    def validate_product_fields(form):
+        """Ürün formundaki yazı alanlarını kontrol eder.
+
+        Geçerliyse (temizlenmiş değerler, None), değilse (None, hata mesajı) döner.
+        """
+        values = {}
+        for field, label in (("name_tr", "Ürün Adı TR"), ("name_en", "Ürün Adı ENG")):
+            value = form.get(field, "").strip()
+            if not value:
+                return None, f"{label} boş olamaz."
+            if len(value) > MAX_PRODUCT_NAME_LENGTH:
+                return None, f"{label} en fazla {MAX_PRODUCT_NAME_LENGTH} karakter olabilir."
+            values[field] = value
+
+        for field, label in (("description_tr", "Açıklama TR"), ("description_en", "Açıklama ENG")):
+            value = form.get(field, "").strip()   # açıklama boş olabilir
+            if len(value) > MAX_PRODUCT_DESCRIPTION_LENGTH:
+                return None, f"{label} en fazla {MAX_PRODUCT_DESCRIPTION_LENGTH} karakter olabilir."
+            values[field] = value
+
+        category_id = form.get("category_id", "")
+        if not category_id.isascii() or not category_id.isdecimal():
+            return None, "Lütfen bir kategori seçin."
+        values["category_id"] = int(category_id)
+
+        # Fiyat tam sayı TL: yalnızca rakam (eksi, ondalık ve boşluk kabul edilmez)
+        price = form.get("price", "").strip()
+        if not price.isascii() or not price.isdecimal():
+            return None, "Fiyat 0 ya da daha büyük bir tam sayı olmalı."
+        if int(price) > MAX_PRODUCT_PRICE:
+            return None, f"Fiyat en fazla {MAX_PRODUCT_PRICE} olabilir."
+        values["price"] = int(price)
+
+        is_active = form.get("is_active")
+        if is_active not in ("1", "0"):
+            return None, "Aktiflik değeri geçersiz."
+        values["is_available"] = int(is_active)
+        return values, None
+
+    @app.post("/api/admin/products")
+    @api_login_required
+    def api_create_product():
+        """Ürün ekleme formu. Gövde multipart/form-data (fotoğraf dosyası olabildiği için).
+
+        sort_order şimdilik verilmez, veritabanının varsayılanı (0) kalır.
+        """
+        values, error = validate_product_fields(request.form)
+        if error:
+            return jsonify(ok=False, error=error), 400
+
+        # Fotoğraf isteğe bağlı
+        photo = request.files.get("photo")
+        photo_data, photo_ext = None, None
+        if photo and photo.filename:
+            photo_data = photo.read()
+            if len(photo_data) > MAX_PHOTO_BYTES:
+                return jsonify(ok=False, error="Fotoğraf en fazla 5 MB olabilir."), 400
+            photo_ext = detect_image_type(photo_data)
+            if photo_ext is None:
+                return jsonify(ok=False, error="Fotoğraf JPG, PNG ya da WEBP olmalı."), 400
+
+        conn = get_connection(app.config["DB_PATH"])
+        saved_file = None
+        try:
+            if conn.execute("SELECT 1 FROM category WHERE id = ?", (values["category_id"],)).fetchone() is None:
+                return jsonify(ok=False, error="Seçilen kategori bulunamadı (silinmiş olabilir). "
+                                               "Formu kapatıp yeniden açın."), 409
+
+            values["image_path"] = None
+            if photo_data is not None:
+                # Dosya adı rastgele: kullanıcının verdiği ad kullanılmaz (çakışma ve güvenlik)
+                images_dir = app.config["PRODUCT_IMAGES_DIR"]
+                images_dir.mkdir(parents=True, exist_ok=True)
+                file_name = f"{secrets.token_hex(16)}.{photo_ext}"
+                saved_file = images_dir / file_name
+                saved_file.write_bytes(photo_data)
+                values["image_path"] = f"/images/products/{file_name}"
+
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "INSERT INTO product (category_id, name_tr, name_en, description_tr, description_en, "
+                        "price, image_path, is_available) "
+                        "VALUES (:category_id, :name_tr, :name_en, :description_tr, :description_en, "
+                        ":price, :image_path, :is_available)",
+                        values,
+                    )
+            except sqlite3.IntegrityError:
+                # Kontrolle kayıt arasında kategori silinmişse
+                return jsonify(ok=False, error="Seçilen kategori bulunamadı (silinmiş olabilir). "
+                                               "Formu kapatıp yeniden açın."), 409
+            saved_file = None   # kayıt başarılı: fotoğraf kalıcı
+            row = conn.execute("SELECT * FROM product WHERE id = ?", (cursor.lastrowid,)).fetchone()
+        finally:
+            conn.close()
+            if saved_file is not None:
+                saved_file.unlink(missing_ok=True)   # kayıt olmadıysa fotoğraf da kalmasın
+        return jsonify(ok=True, product=product_to_dict(row)), 201
 
     return app
 

@@ -100,10 +100,14 @@ productDialog.addEventListener("cancel", (event) => {
     askCloseProductForm();
 });
 
-// Kaydet: boş zorunlu alanları tarayıcı zaten engelliyor (required).
-// Sunucuya kaydetme (backend) henüz yazılmadı.
-productForm.addEventListener("submit", (event) => {
+// Kaydet: ürün hemen veritabanına kaydedilir.
+// Boş zorunlu alanları tarayıcı zaten engelliyor (required).
+const productFormSaveButton = document.getElementById("product-form-save");
+
+productForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    productFormError.textContent = "";
+
     const nameTr = productForm.name_tr.value.trim();
     const nameEn = productForm.name_en.value.trim();
     // Sadece boşluktan oluşan adlar "required"ı geçer; burada yakalanır
@@ -111,5 +115,29 @@ productForm.addEventListener("submit", (event) => {
         productFormError.textContent = "Ürün adları boş olamaz.";
         return;
     }
-    productFormError.textContent = "Ürün kaydetme henüz hazır değil.";
+
+    // Fotoğraf dosyası da gideceği için JSON değil FormData gönderilir
+    const data = new FormData();
+    data.append("name_tr", nameTr);
+    data.append("name_en", nameEn);
+    data.append("category_id", productForm.category_id.value);
+    data.append("price", productForm.price.value.trim());
+    data.append("description_tr", productForm.description_tr.value.trim());
+    data.append("description_en", productForm.description_en.value.trim());
+    data.append("is_active", productForm.is_active.checked ? "1" : "0");   // sağda (yeşil) = 1
+    if (photoInput.files[0]) {
+        data.append("photo", photoInput.files[0]);
+    }
+
+    productFormSaveButton.disabled = true;
+    try {
+        await api("/api/admin/products", "POST", data);
+        resetProductForm();
+        productDialog.close();
+    } catch (error) {
+        // Kaydedilmedi: form açık kalır, bilgiler silinmez, tekrar denenebilir
+        productFormError.textContent = error.message;
+    } finally {
+        productFormSaveButton.disabled = false;
+    }
 });

@@ -3,10 +3,13 @@
 // ve bu dosyadan SONRA yüklenir.
 
 // ---------- Sunucuyla konuşma ----------
-// JSON isteği gönderir; oturum düşmüşse giriş sayfasına döner.
+// İstek gönderir, JSON cevabı döner; oturum düşmüşse giriş sayfasına döner.
+// body bir FormData ise (ör. fotoğraflı form) olduğu gibi, değilse JSON olarak gönderilir.
 async function api(url, method = "GET", body = undefined) {
     const options = { method, headers: {} };
-    if (body !== undefined) {
+    if (body instanceof FormData) {
+        options.body = body;   // Content-Type'ı (multipart) tarayıcı kendisi koyar
+    } else if (body !== undefined) {
         options.headers["Content-Type"] = "application/json";
         options.body = JSON.stringify(body);
     }

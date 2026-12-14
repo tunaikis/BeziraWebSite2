@@ -1,0 +1,157 @@
+"""Ürün ekleme API'sini geçici bir veritabanı ve geçici fotoğraf klasörüyle test eder.
+bezira.db'ye ve images/products klasörüne dokunmaz.
+
+Çalıştırma (proje kökünden):  python database/tests/test_products_api.py
+"""
+import io
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent  # proje kökü
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "database"))
+
+from app import MAX_PHOTO_BYTES, create_app  # noqa: E402
+from db import get_connection  # noqa: E402
+from passwords import hash_password  # noqa: E402
+
+results = []
+
+
+def check(label, ok, detail=""):
+    results.append(ok)
+    print(f"[{'GEÇTİ' if ok else 'KALDI'}] {label}" + (f"  ->  {detail}" if detail else ""))
+
+
+def db_rows(sql, params=()):
+    conn = get_connection(db_path)
+    try:
+        return [dict(r) for r in conn.execute(sql, params)]
+    finally:
+        conn.close()
+
+
+def photo_files():
+    return sorted(p.name for p in images_dir.glob("*")) if images_dir.exists() else []
+
+
+tmp = tempfile.TemporaryDirectory()
+db_path = Path(tmp.name) / "test.db"
+images_dir = Path(tmp.name) / "products"
+conn = get_connection(db_path)
+conn.executescript((ROOT / "database" / "schema.sql").read_text(encoding="utf-8"))
+conn.execute("INSERT INTO admin (email, password_hash) VALUES (?, ?)",
+             ("admin@example.com", hash_password("dogru-sifre-123")))
+conn.execute("INSERT INTO category (id, name_tr, name_en, sort_order) VALUES (1, 'Pizzalar', 'Pizzas', 1)")
+conn.commit()
+conn.close()
+
+app = create_app(db_path=db_path, secret_key="test-key", product_images_dir=images_dir)
+client = app.test_client()
+URL = "/api/admin/products"
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100
+JPG = b"\xff\xd8\xff\xe0" + b"\x00" * 100
+WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 100
+
+
+def form(**overrides):
+    data = {"name_tr": "Margarita", "name_en": "Margherita", "category_id": "1", "price": "250",
+            "description_tr": "Domates, mozzarella", "description_en": "Tomato, mozzarella", "is_active": "1"}
+    data.update(overrides)
+    return {k: v for k, v in data.items() if v is not None}
+
+
+def post(data, c=None):
+    return (c or client).post(URL, data=data, content_type="multipart/form-data")
+
+
+# 1. Girişsiz erişim
+guest = app.test_client()
+r = post(form(), c=guest)
+check("Girişsiz ekleme -> 401 ve kayıt yapılmaz", r.status_code == 401 and db_rows("SELECT * FROM product") == [])
+
+client.post("/api/admin/login", json={"email": "admin@example.com", "password": "dogru-sifre-123"})
+
+# 2. Fotoğrafsız ekleme
+r = post(form())
+rows = db_rows("SELECT * FROM product")
+check("Fotoğrafsız ekleme -> 201", r.status_code == 201, r.json)
+check("Tüm alanlar veritabanına doğru yazıldı",
+      len(rows) == 1 and rows[0]["name_tr"] == "Margarita" and rows[0]["name_en"] == "Margherita"
+      and rows[0]["category_id"] == 1 and rows[0]["price"] == 250
+      and rows[0]["description_tr"] == "Domates, mozzarella" and rows[0]["description_en"] == "Tomato, mozzarella"
+      and rows[0]["is_available"] == 1 and rows[0]["image_path"] is None, rows)
+check("sort_order boş bırakıldı (varsayılan 0)", rows[0]["sort_order"] == 0)
+check("Cevapta kaydedilen ürün var", r.json["product"]["id"] == rows[0]["id"] and r.json["product"]["is_active"] is True)
+
+# 3. Boşluklar kırpılır, pasif ürün, boş açıklama
+r = post(form(name_tr="  Ayran  ", name_en=" Ayran ", price=" 0 ", description_tr="", description_en=None,
+              is_active="0"))
+row = db_rows("SELECT * FROM product WHERE id = ?", (r.json["product"]["id"],))[0] if r.status_code == 201 else {}
+check("Pasif, 0 fiyatlı, açıklamasız ürün eklenir; boşluklar kırpılır",
+      r.status_code == 201 and row["name_tr"] == "Ayran" and row["name_en"] == "Ayran" and row["price"] == 0
+      and row["is_available"] == 0 and row["description_tr"] == "" and row["description_en"] == "", r.json)
+
+# 4. Fotoğraflı ekleme (PNG, JPG, WEBP)
+for ext, content in (("png", PNG), ("jpg", JPG), ("webp", WEBP)):
+    r = post(form(photo=(io.BytesIO(content), f"foto.{ext}")))
+    path = r.json.get("product", {}).get("image_path") or ""
+    saved = images_dir / path.rsplit("/", 1)[-1] if path else None
+    check(f"{ext.upper()} fotoğraf kaydedilir ve yolu veritabanına yazılır",
+          r.status_code == 201 and path.startswith("/images/products/") and path.endswith(f".{ext}")
+          and saved.exists() and saved.read_bytes() == content, r.json)
+
+# Kullanıcının dosya adı kullanılmaz, uzantı içerikten belirlenir
+r = post(form(photo=(io.BytesIO(PNG), "../../app.py")))
+path = r.json["product"]["image_path"]
+check("Dosya adı rastgele, uzantı içerikten (../../app.py adlı PNG -> .png)",
+      r.status_code == 201 and path.endswith(".png") and "app" not in path)
+
+# 5. Geçersiz istekler: hiçbir şey kaydedilmez, fotoğraf da kalmaz
+count_before = len(db_rows("SELECT * FROM product"))
+files_before = photo_files()
+bad_cases = [
+    ("Adı TR boş", form(name_tr="")),
+    ("Adı TR sadece boşluk", form(name_tr="   ")),
+    ("Adı ENG yok", form(name_en=None)),
+    ("Ad 100 karakterden uzun", form(name_tr="a" * 101)),
+    ("Açıklama 500 karakterden uzun", form(description_en="a" * 501)),
+    ("Kategori seçilmemiş", form(category_id="")),
+    ("Kategori sayı değil", form(category_id="abc")),
+    ("Fiyat boş", form(price="")),
+    ("Fiyat eksi", form(price="-5")),
+    ("Fiyat ondalık", form(price="12.5")),
+    ("Fiyat çok büyük", form(price="1000001")),
+    ("Aktiflik geçersiz", form(is_active="evet")),
+    ("Fotoğraf değil (metin dosyası .png adıyla)", form(photo=(io.BytesIO(b"merhaba"), "foto.png"))),
+    ("Fotoğraf değil (HTML)", form(photo=(io.BytesIO(b"<script>alert(1)</script>"), "x.jpg"))),
+]
+for label, data in bad_cases:
+    r = post(data)
+    check(f"{label} -> 400", r.status_code == 400 and r.json["ok"] is False, r.json)
+check("Geçersiz isteklerde ürün eklenmedi", len(db_rows("SELECT * FROM product")) == count_before)
+
+# Kategori yok
+r = post(form(category_id="999", photo=(io.BytesIO(PNG), "foto.png")))
+check("Olmayan kategori -> 409", r.status_code == 409, r.json)
+check("Olmayan kategoride ürün de fotoğraf da kalmadı",
+      len(db_rows("SELECT * FROM product")) == count_before and photo_files() == files_before)
+
+# 5 MB'tan büyük fotoğraf
+big = b"\x89PNG\r\n\x1a\n" + b"\x00" * MAX_PHOTO_BYTES
+r = post(form(photo=(io.BytesIO(big), "buyuk.png")))
+check("5 MB'tan büyük fotoğraf reddedilir (JSON hata)", r.status_code in (400, 413) and r.json["ok"] is False,
+      r.status_code)
+check("Büyük fotoğrafta ürün de dosya da kalmadı",
+      len(db_rows("SELECT * FROM product")) == count_before and photo_files() == files_before)
+
+# 6. Sayfa
+r = client.get("/admin/dashboard")
+check("Ürün formunda Kaydet butonu ve fotoğraf alanı var",
+      b'id="product-form-save"' in r.data and b'id="product-photo"' in r.data)
+
+tmp.cleanup()
+print(f"\n{sum(results)}/{len(results)} test geçti.")
+sys.exit(0 if all(results) else 1)
