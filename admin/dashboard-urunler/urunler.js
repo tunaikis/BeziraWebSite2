@@ -71,6 +71,9 @@ async function loadProducts() {
 
 loadProducts();
 
+// Kategoriler bölümünde ürünlerin sırası kaydedilince tablo yeni sırayla yenilensin
+document.addEventListener("product-order-saved", loadProducts);
+
 // Ürün eklenince / silinince Kategoriler'deki ürün sayıları da güncellensin
 function notifyProductsChanged() {
     document.dispatchEvent(new CustomEvent("products-changed"));

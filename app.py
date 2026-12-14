@@ -294,7 +294,9 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
 
         Gövde: {"deletes": [id, ...],
                 "updates": [{"id": .., "name_tr": .., "name_en": .., "is_active": ..}, ...],
-                "order":   [id, ...]}   # silinmeyen TÜM kategoriler, yeni sırasıyla
+                "order":   [id, ...],   # silinmeyen TÜM kategoriler, yeni sırasıyla
+                "product_orders": [{"category_id": .., "ids": [ürün id, ...]}, ...]}
+                # isteğe bağlı: sırası değişen kategorilerin TÜM ürünleri, yeni sırasıyla
         Hepsi tek işlemde yazılır: biri bile başarısız olursa hiçbiri kaydedilmez.
         """
         data = request.get_json(silent=True)
@@ -318,6 +320,18 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
         if len(set(update_ids)) != len(update_ids) or set(update_ids) & set(deletes):
             return jsonify(ok=False, error="Geçersiz istek."), 400
 
+        product_orders = data.get("product_orders", [])
+        if not isinstance(product_orders, list):
+            return jsonify(ok=False, error="Geçersiz istek."), 400
+        for item in product_orders:
+            if (not isinstance(item, dict) or not is_id_list([item.get("category_id")])
+                    or not is_id_list(item.get("ids"))):
+                return jsonify(ok=False, error="Geçersiz istek."), 400
+        product_order_categories = [item["category_id"] for item in product_orders]
+        if (len(set(product_order_categories)) != len(product_order_categories)
+                or set(product_order_categories) & set(deletes)):
+            return jsonify(ok=False, error="Geçersiz istek."), 400
+
         conn = get_connection(app.config["DB_PATH"])
         try:
             existing = {r["id"] for r in conn.execute("SELECT id FROM category")}
@@ -325,6 +339,16 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
             if (not set(deletes) <= existing or not set(update_ids) <= existing
                     or set(order) != existing - set(deletes)):
                 return jsonify(ok=False, error=OUT_OF_DATE), 409
+
+            # Ürün sırası: kategorinin ürünlerinin TAMAMI gelmeli (eksik/fazla ürün = liste eski)
+            for item in product_orders:
+                if item["category_id"] not in existing:
+                    return jsonify(ok=False, error=OUT_OF_DATE), 409
+                in_db = {r["id"] for r in conn.execute(
+                    "SELECT id FROM product WHERE category_id = ?", (item["category_id"],))}
+                if set(item["ids"]) != in_db:
+                    return jsonify(ok=False, error="Ürün listesi güncel değil (başka bir yerden değişmiş "
+                                                   "olabilir). Sayfayı yenileyip tekrar deneyin."), 409
 
             # Şema, ürünü olan kategorinin silinmesine izin vermiyor (ON DELETE RESTRICT)
             if deletes:
@@ -354,6 +378,12 @@ def create_app(db_path=DB_PATH, secret_key=None, product_images_dir=PRODUCT_IMAG
                         "UPDATE category SET sort_order = ? WHERE id = ?",
                         [(position, category_id) for position, category_id in enumerate(order, start=1)],
                     )
+                    # Ürünlerin kategori içindeki sırası da 1'den başlayarak yazılır
+                    for item in product_orders:
+                        conn.executemany(
+                            "UPDATE product SET sort_order = ? WHERE id = ?",
+                            [(position, product_id) for position, product_id in enumerate(item["ids"], start=1)],
+                        )
             except sqlite3.IntegrityError:
                 # Kontrolle kayıt arasında silinecek kategoriye ürün eklenmişse
                 return jsonify(ok=False, error="Silinecek kategorilerden birine ürün eklenmiş. "

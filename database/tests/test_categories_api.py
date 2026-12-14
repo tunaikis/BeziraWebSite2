@@ -210,6 +210,80 @@ check("Eski silme adresi yok (anında silme yapılamaz)",
       client.delete(f"{URL}/{c6['id']}").status_code == 404 and snapshot() == before)
 check("Eski sıralama adresi yok", client.put(f"{URL}/order", json={"ids": order_now}).status_code == 404)
 
+# 11. Ürün sırası (kategorinin altındaki ürünler, aynı Kaydet ile)
+conn = get_connection(db_path)
+conn.execute("INSERT INTO product (category_id, name_tr, name_en, price) VALUES (?, 'Karışık', 'Mixed', 45000)",
+             (c1["id"],))
+conn.commit()
+conn.close()
+
+
+def product_order(category_id):
+    return [r["id"] for r in db_rows(
+        "SELECT id FROM product WHERE category_id = ? ORDER BY sort_order, id", (category_id,))]
+
+
+def product_snapshot():
+    return db_rows("SELECT id, category_id, sort_order FROM product ORDER BY id")
+
+
+pizzas = product_order(c1["id"])           # Margarita, Sucuklu, Karışık (hepsi sort_order 0)
+drinks = product_order(c2["id"])
+order_now = current_ids()
+new_pizzas = [pizzas[2], pizzas[0], pizzas[1]]
+r = client.post(SAVE_URL, json={"deletes": [], "updates": [], "order": order_now,
+                                "product_orders": [{"category_id": c1["id"], "ids": new_pizzas}]})
+check("Ürün sırası kaydedilir -> 200", r.status_code == 200, r.json.get("error", ""))
+check("Ürünlerin yeni sırası veritabanında", product_order(c1["id"]) == new_pizzas)
+check("Ürün sort_order'ları 1'den başlayıp boşluksuz",
+      [r["sort_order"] for r in db_rows("SELECT sort_order FROM product WHERE category_id = ? ORDER BY sort_order",
+                                        (c1["id"],))] == [1, 2, 3])
+check("Başka kategorinin ürünlerine dokunulmadı",
+      db_rows("SELECT sort_order FROM product WHERE category_id = ?", (c2["id"],)) == [{"sort_order": 0}])
+check("Ürün sırası kategori sırasını değiştirmez", current_ids() == order_now)
+r = client.get("/api/admin/products")
+check("Ürün listesi yeni sırayla gelir",
+      [p["id"] for p in r.json["products"] if p["category_id"] == c1["id"]] == new_pizzas)
+
+# Kategori sırası + ürün sırası birlikte
+reversed_order = list(reversed(order_now))
+r = client.post(SAVE_URL, json={"deletes": [], "updates": [], "order": reversed_order,
+                                "product_orders": [{"category_id": c1["id"], "ids": pizzas}]})
+check("Kategori sırası ve ürün sırası birlikte kaydedilir",
+      r.status_code == 200 and current_ids() == reversed_order and product_order(c1["id"]) == pizzas)
+
+# Hatalı ürün sıraları: hiçbir şey değişmez (kategori sırası da)
+before = snapshot()
+products_before = product_snapshot()
+order_now = current_ids()
+other_order = list(reversed(order_now))
+bad_product_orders = {
+    "Eksik ürün": ([{"category_id": c1["id"], "ids": pizzas[:2]}], 409),
+    "Fazla ürün (başka kategoriden)": ([{"category_id": c1["id"], "ids": pizzas + drinks}], 409),
+    "Olmayan ürün": ([{"category_id": c1["id"], "ids": pizzas + [9999]}], 409),
+    "Olmayan kategori": ([{"category_id": 9999, "ids": []}], 409),
+    "Aynı kategori iki kez": ([{"category_id": c1["id"], "ids": pizzas}] * 2, 400),
+    "Tekrarlanan ürün": ([{"category_id": c1["id"], "ids": pizzas + [pizzas[0]]}], 400),
+    "Metin id": ([{"category_id": c1["id"], "ids": [str(i) for i in pizzas]}], 400),
+    "ids yok": ([{"category_id": c1["id"]}], 400),
+    "Liste değil": ({"category_id": c1["id"], "ids": pizzas}, 400),
+}
+for label, (product_orders, status) in bad_product_orders.items():
+    r = client.post(SAVE_URL, json={"deletes": [], "updates": [], "order": other_order,
+                                    "product_orders": product_orders})
+    check(f"Hatalı ürün sırası: {label} -> {status}", r.status_code == status, f"gelen {r.status_code}")
+check("Hatalı ürün sıralarında ne kategoriler ne ürünler değişti",
+      snapshot() == before and product_snapshot() == products_before)
+
+r = client.post(SAVE_URL, json={"deletes": [c6["id"]], "updates": [],
+                                "order": [i for i in order_now if i != c6["id"]],
+                                "product_orders": [{"category_id": c6["id"], "ids": []}]})
+check("Silinen kategoriye ürün sırası -> 400", r.status_code == 400 and snapshot() == before)
+
+r = guest.post(SAVE_URL, json={"deletes": [], "updates": [], "order": order_now,
+                               "product_orders": [{"category_id": c1["id"], "ids": new_pizzas}]})
+check("Girişsiz ürün sırası -> 401 ve değişmez", r.status_code == 401 and product_snapshot() == products_before)
+
 # 10. Sayfa ve script
 r = client.get("/admin/dashboard")
 check("Dashboard'da satır şablonu ve tutamaç var",

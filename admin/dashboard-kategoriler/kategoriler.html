@@ -67,33 +67,60 @@
             </form>
         </dialog>
 
-        <!-- Her kategori satırı bu şablondan kopyalanır -->
+        <!-- Her kategori bu şablondan kopyalanır: kategori satırı + altında açılan ürün listesi.
+             Sürüklenince ikisi birlikte taşınır. -->
         <template id="category-row-template">
-            <div class="table-row" role="row">
+            <div class="category-item sortable-item">
+                <div class="table-row category-row" role="row">
+                    <span role="cell" class="cell-name">
+                        <!-- Aşağı ok: kategorinin ürünlerini açar / kapatır -->
+                        <button type="button" class="expand-button" aria-label="Kategorinin ürünlerini göster"
+                                aria-expanded="false">
+                            <span class="chevron-down"></span>
+                        </button>
+                        <!-- Sürükleme tutamacı: 4 küçük kare, birlikte büyük bir kare -->
+                        <button type="button" class="drag-handle"
+                                aria-label="Sırayı değiştirmek için basılı tutup sürükleyin ya da ok tuşlarını kullanın">
+                            <span></span><span></span><span></span><span></span>
+                        </button>
+                        <span class="name-tr"></span>
+                    </span>
+                    <span role="cell" class="name-en"></span>
+                    <span role="cell" class="product-count"></span>
+                    <span role="cell" class="sort-order"></span>
+                    <span role="cell"><span class="status-badge"></span></span>
+                    <!-- "..." : Düzenle / Sil menüsü -->
+                    <span role="cell" class="cell-actions">
+                        <button type="button" class="more-button" aria-label="Diğer işlemler"
+                                aria-haspopup="menu" aria-expanded="false">&middot;&middot;&middot;</button>
+                        <span class="row-menu" role="menu" hidden>
+                            <button type="button" role="menuitem" class="menu-edit">Düzenle</button>
+                            <button type="button" role="menuitem" class="menu-delete">Sil</button>
+                        </span>
+                    </span>
+                </div>
+
+                <!-- Kategorinin ürünleri: ok'a basılınca görünür. Satırlar JavaScript ile doldurulur. -->
+                <div class="product-sublist" role="rowgroup" hidden>
+                    <!-- Sürüklerken ürünün nereye bırakılacağını gösteren çizgi -->
+                    <div class="drop-indicator" hidden></div>
+                </div>
+            </div>
+        </template>
+
+        <!-- Kategorinin altındaki her ürün satırı (başlık yok):
+             Türkçe adı, Türkçe açıklaması, fiyatı, aktifliği -->
+        <template id="category-product-template">
+            <div class="sortable-item product-subrow" role="row">
                 <span role="cell" class="cell-name">
-                    <!-- Aşağı ok: ileride kategoriye ait ürünleri gösterecek (şimdilik işlevsiz) -->
-                    <button type="button" class="expand-button" aria-label="Kategorinin ürünlerini göster">
-                        <span class="chevron-down"></span>
-                    </button>
-                    <!-- Sürükleme tutamacı: 4 küçük kare, birlikte büyük bir kare -->
                     <button type="button" class="drag-handle"
-                            aria-label="Sırayı değiştirmek için basılı tutup sürükleyin ya da ok tuşlarını kullanın">
+                            aria-label="Ürünün sırasını değiştirmek için basılı tutup sürükleyin ya da ok tuşlarını kullanın">
                         <span></span><span></span><span></span><span></span>
                     </button>
-                    <span class="name-tr"></span>
+                    <span class="product-name"></span>
                 </span>
-                <span role="cell" class="name-en"></span>
-                <span role="cell" class="product-count"></span>
-                <span role="cell" class="sort-order"></span>
+                <span role="cell"><span class="product-description"></span></span>
+                <span role="cell" class="product-price"></span>
                 <span role="cell"><span class="status-badge"></span></span>
-                <!-- "..." : Düzenle / Sil menüsü -->
-                <span role="cell" class="cell-actions">
-                    <button type="button" class="more-button" aria-label="Diğer işlemler"
-                            aria-haspopup="menu" aria-expanded="false">&middot;&middot;&middot;</button>
-                    <span class="row-menu" role="menu" hidden>
-                        <button type="button" role="menuitem" class="menu-edit">Düzenle</button>
-                        <button type="button" role="menuitem" class="menu-delete">Sil</button>
-                    </span>
-                </span>
             </div>
         </template>

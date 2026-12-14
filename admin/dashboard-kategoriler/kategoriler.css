@@ -59,6 +59,12 @@
     border-color: var(--color-bg);
 }
 
+/* Ürünler açıkken ok yukarı döner */
+.expand-button[aria-expanded="true"] .chevron-down {
+    margin-top: 4px;
+    transform: rotate(225deg);
+}
+
 /* Sürükleme tutamacı: 2x2 dizilmiş 4 küçük kare = bir büyük kare */
 .drag-handle {
     display: grid;
@@ -91,15 +97,16 @@
     background-color: var(--color-bg);
 }
 
-/* Sürüklenen satır: imleci takip eder, havada duruyormuş gibi görünür */
-.table-row.dragging {
+/* Sürüklenen satır (kategori ya da ürün): imleci takip eder, havada duruyormuş gibi görünür.
+   Kategori sürüklenince altındaki açık ürün listesi de onunla birlikte taşınır. */
+.sortable-item.dragging {
     position: relative;
     z-index: 2;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.18));
     opacity: 0.95;
 }
 
-.table-row.dragging .drag-handle {
+.sortable-item.dragging .drag-handle {
     cursor: grabbing;
 }
 
@@ -118,4 +125,58 @@ body.is-dragging {
     background-color: var(--color-bg);
     pointer-events: none;
     z-index: 1;
+}
+
+/* ---------- Kategorinin altındaki ürün listesi ---------- */
+
+/* Kategori satırının altında, biraz içeriden başlar */
+.product-sublist {
+    position: relative;   /* bırakma çizgisi buna göre konumlanır */
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 6px 0 4px 44px;
+}
+
+.product-sublist[hidden] {
+    display: none;
+}
+
+/* Ürün satırı: başlık yok; Türkçe ad, Türkçe açıklama, fiyat, aktiflik */
+.product-subrow {
+    display: grid;
+    grid-template-columns: 2fr 3fr 0.8fr 0.8fr;
+    align-items: center;
+    border: 1px solid #e6e8ea;
+    border-radius: 8px;
+    background-color: #fbfcfd;
+    color: var(--color-bg);
+    font-size: 14px;
+}
+
+.product-subrow > span {
+    padding: 8px 12px;
+    overflow-wrap: break-word;
+}
+
+.product-subrow .cell-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 6px;
+}
+
+/* Uzun açıklama en fazla 2 satır (devamı "..."); tamamı üzerine gelince görünür */
+.product-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: #5f6368;
+}
+
+.product-sublist .table-message {
+    margin: 4px 0;
+    text-align: left;
 }
